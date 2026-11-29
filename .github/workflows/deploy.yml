@@ -11,8 +11,10 @@ permissions:
   contents: read
   packages: write
 
+# Nom de l'image calculé depuis le dépôt (ex. ghcr.io/weconnect-ci/weconnect-website).
+# Le nom du dépôt doit rester en minuscules : GHCR refuse les majuscules.
 env:
-  IMAGE: ghcr.io/didier-lobognon/weconnect-website
+  IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
   build:
