@@ -44,7 +44,7 @@ export default async function GalleriesPage() {
         ),
         // Labels of the gallery page itself (`/galeries/[slug]`).
         detail: () => null,
-      })}
+      }, page.draftOnly)}
     </>
   );
 }

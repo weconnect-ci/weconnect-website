@@ -103,9 +103,13 @@ test("refuses a token without the claims the site relies on", async () => {
   }
 });
 
-test("refuses every token when PREVIEW_TOKEN_SECRET is missing", async () => {
+test("refuses every token when PREVIEW_TOKEN_SECRET is missing or shorter than 32 characters", async () => {
   const token = await sign();
   for (const secret of [undefined, ""]) expect((await draft({ token, path: "/" }, { secret })).response.status).toBe(401);
+  // Shorter than 32 characters: the backend disables the preview, the site refuses it as well.
+  const short = "trente-et-un-caracteres-pile-ok";
+  expect(short).toHaveLength(31);
+  expect((await draft({ token: await sign({}, { secret: short }), path: "/" }, { secret: short })).response.status).toBe(401);
 });
 
 test("refuses a trapped path with 400, before enabling draft mode", async () => {
@@ -124,7 +128,7 @@ test("refuses a trapped path with 400, before enabling draft mode", async () => 
     "/a\r\nSet-Cookie: x=1",
     "/\u0000",
     "",
-    `/${"a".repeat(2100)}`,
+    `/${"a".repeat(300)}`,
   ];
   for (const path of trapped) {
     const { response, enabled } = await draft({ token, path });

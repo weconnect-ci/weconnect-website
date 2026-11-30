@@ -22,7 +22,7 @@ import type {
   PageKey,
   SiteData,
 } from "@/lib/types";
-import { ApiRequestError, serverClient, type ApiError } from "./server";
+import { ApiRequestError, apiGet, serverClient, type ApiError } from "./server";
 
 type Pagination = { page: number; per_page: number; total: number; last_page: number };
 
@@ -58,11 +58,27 @@ export async function getSite(): Promise<SiteData> {
   return data as unknown as SiteData;
 }
 
+type PreviewMeta = { preview?: { draft_only?: string[] } };
+
 /** `GET /pages/{page}` */
 export async function getPage<K extends PageKey>(page: K): Promise<PageData<K>> {
   const client = await serverClient({ tags: pageTags(page) });
-  const { data } = bodyOf(await client.GET("/pages/{page}", { params: { path: { page } } }), `/pages/${page}`);
-  return { ...(data as unknown as Omit<PageData<K>, "key">), key: page };
+  const body = bodyOf(await client.GET("/pages/{page}", { params: { path: { page } } }), `/pages/${page}`);
+  const draftOnly = ((body as { meta?: PreviewMeta }).meta?.preview?.draft_only ?? []).filter((key) => typeof key === "string");
+  return { ...(body.data as unknown as Omit<PageData<K>, "key">), key: page, ...(draftOnly.length ? { draftOnly } : {}) };
+}
+
+/** `GET /preview/session` (preview only): who previews which changeset; `null` outside a working preview. */
+export async function getPreviewSession(): Promise<{ user: { name: string }; scope: string; changeset: { id: number; changes_count: number } } | null> {
+  try {
+    const { data } = await apiGet<{ data: { user: { name: string }; scope: string; changeset: { id: number; changes_count: number } } }>(
+      "/preview/session",
+      { tags: [] },
+    );
+    return data ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** `GET /events?scope=`, every page (48 per page at most). */

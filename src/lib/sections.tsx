@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { DraftMarks } from "@/components/edit/DraftMarks";
 import type { PageData, PageKey, PageSection, PageSections, SectionKey } from "@/lib/types";
 
 /** One renderer per section key of the page; TypeScript checks each content shape. */
@@ -13,7 +14,14 @@ export type SectionRenderers<K extends PageKey> = {
 export function renderSections<K extends PageKey>(
   sections: PageSection<K>[],
   renderers: SectionRenderers<K>,
+  /** Preview: sections and items shown by the changeset only, badged « Brouillon » (§8.6). */
+  draftOnly?: readonly string[],
 ): ReactNode[] {
+  const marks = draftOnly?.length ? [<DraftMarks key="draft-marks" keys={draftOnly} />] : [];
+  return [...renderSectionList(sections, renderers), ...marks];
+}
+
+function renderSectionList<K extends PageKey>(sections: PageSection<K>[], renderers: SectionRenderers<K>): ReactNode[] {
   return sections.map((section) => {
     const render = renderers[section.key] as ((content: unknown) => ReactNode) | undefined;
     if (!render) {
@@ -22,7 +30,7 @@ export function renderSections<K extends PageKey>(
       }
       return null;
     }
-    return <Fragment key={section.id}>{render(section.content)}</Fragment>;
+    return <Fragment key={section.id ?? section.key}>{render(section.content)}</Fragment>;
   });
 }
 

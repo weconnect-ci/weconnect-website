@@ -135,7 +135,7 @@ export default async function JoinPage() {
             </div>
           </section>
         ),
-      })}
+      }, page.draftOnly)}
     </>
   );
 }

@@ -69,7 +69,7 @@ export default async function ActivitiesPage() {
         // Partners (consigne 13): section not drawn yet, hidden on this page today.
         partners: () => null,
         cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} edit={ctaKeys("activities.cta")} />,
-      })}
+      }, page.draftOnly)}
     </>
   );
 }

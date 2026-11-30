@@ -37,7 +37,7 @@ html[data-wc-editing] [data-edit] {
   color: var(--wc-white);
   font-size: 0.8rem;
   font-weight: 700;
-  box-shadow: 0 12px 30px -14px rgba(2, 30, 62, 0.6);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28), 0 12px 30px -14px rgba(2, 30, 62, 0.6);
 }
 
 .preview-bar.is-expired {
@@ -52,4 +52,36 @@ html[data-wc-editing] [data-edit] {
   padding: 0 0.5rem;
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+/* « Brouillon »: shown in the changeset only (`meta.preview.draft_only`). */
+[data-edit-draft] {
+  outline: 2px dotted var(--wc-orange);
+  outline-offset: -2px;
+}
+
+.draft-badges {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 80;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.draft-badge {
+  position: absolute;
+  transform: translate(0.5rem, -50%);
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--wc-orange);
+  color: var(--wc-ink);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.preview-bar-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }

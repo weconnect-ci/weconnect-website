@@ -19,7 +19,10 @@ export const PREVIEW_MAX_LIFETIME_SECONDS = 900;
 const MAX_TOKEN_LENGTH = 4096;
 /** `ch`: 128 random bits in base64url (22 characters), up to 512 bits. */
 const CHANNEL_PATTERN = /^[A-Za-z0-9_-]{22,86}$/;
-const MAX_PATH_LENGTH = 2048;
+/** The backend issues paths of 300 characters at most. */
+const MAX_PATH_LENGTH = 300;
+/** Below 32 characters the backend disables the preview (§11.8): the site refuses every token too. */
+export const MIN_SECRET_LENGTH = 32;
 
 export type PreviewScope = "edit" | "preview";
 
@@ -68,7 +71,9 @@ export async function verifyPreviewToken(
   secret: string | undefined,
   now: Date = new Date(),
 ): Promise<PreviewTokenCheck> {
-  if (!secret || token.length === 0 || token.length > MAX_TOKEN_LENGTH) return { ok: false, reason: "invalid" };
+  if (!secret || secret.length < MIN_SECRET_LENGTH || token.length === 0 || token.length > MAX_TOKEN_LENGTH) {
+    return { ok: false, reason: "invalid" };
+  }
   try {
     const { payload } = await jwtVerify(token, secretKey(secret), {
       algorithms: ["HS256"],

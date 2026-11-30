@@ -64,7 +64,7 @@ export default async function CommunityPage() {
         // Board (consigne 13): section not drawn yet, hidden today.
         board: () => null,
         cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} edit={ctaKeys("community.cta")} />,
-      })}
+      }, page.draftOnly)}
     </>
   );
 }

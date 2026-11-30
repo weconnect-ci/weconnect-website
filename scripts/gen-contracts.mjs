@@ -100,7 +100,8 @@ function registrySource(registry) {
 
   for (const name of collections) {
     const collection = registry.collections[name];
-    if (collection.sortable) keys.push(literal(`${name}.__order`));
+    // C2: the order of a collection has its own form, distinct from the order of a page.
+    if (collection.sortable) keys.push(literal(`collection:${name}.__order`));
     keys.push(`\`${name}#\${number}\``);
     if (collection.hideable) keys.push(`\`${name}#\${number}.__visible\``);
     fieldKeys(`${name}#\${number}`, collection.fields ?? {}, keys, meta, `${name}#`);

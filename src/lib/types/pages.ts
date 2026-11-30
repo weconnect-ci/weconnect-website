@@ -318,6 +318,11 @@ export type PageRelations = {
 
 export type PageData<K extends PageKey> = {
   key: K;
+  /**
+   * Preview only (`meta.preview.draft_only`): sections and items hidden online but shown in the
+   * open changeset (`home.board`, `faqs#12`), marked « Brouillon » (§8.6).
+   */
+  draftOnly?: string[];
   seo: PageSeo;
   sections: PageSection<K>[];
   collections: PageCollections[K];

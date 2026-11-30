@@ -159,6 +159,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/preview/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.preview.session"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/site": {
         parameters: {
             query?: never;
@@ -478,6 +494,17 @@ export interface components {
                 og_image: components["schemas"]["Media"] | null;
             };
         };
+        /** PreviewSessionResource */
+        PreviewSessionResource: {
+            changeset: {
+                changes_count: number;
+                id: number;
+            };
+            scope: string;
+            user: {
+                name: string;
+            };
+        };
         /** SitemapResource */
         SitemapResource: {
             path: string;
@@ -552,7 +579,10 @@ export interface operations {
                 page?: number | null;
                 per_page?: number | null;
             };
-            header?: never;
+            header?: {
+                /** @description Jeton d'aperçu (JWT HS256, §8.3), envoyé par le serveur Next en mode brouillon. Revérifié à chaque appel : le lot du titulaire est superposé au contenu publié, une fiche non publiée est servie par son slug, et la réponse porte Cache-Control: no-store. Absent ou vide : contenu publié seul. */
+                "X-WC-Preview"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -578,6 +608,24 @@ export interface operations {
                     };
                 };
             };
+            /** @description Jeton serveur absent ou faux (unauthenticated), ou jeton d’aperçu expiré ou invalide (preview_expired). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Jeton d’aperçu valide, mais permission retirée (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
@@ -596,7 +644,10 @@ export interface operations {
     "v1.achievements.show": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Jeton d'aperçu (JWT HS256, §8.3), envoyé par le serveur Next en mode brouillon. Revérifié à chaque appel : le lot du titulaire est superposé au contenu publié, une fiche non publiée est servie par son slug, et la réponse porte Cache-Control: no-store. Absent ou vide : contenu publié seul. */
+                "X-WC-Preview"?: string;
+            };
             path: {
                 slug: string;
             };
@@ -613,6 +664,24 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["AchievementDetailResource"];
                     };
+                };
+            };
+            /** @description Jeton serveur absent ou faux (unauthenticated), ou jeton d’aperçu expiré ou invalide (preview_expired). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Jeton d’aperçu valide, mais permission retirée (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Too many requests */
@@ -632,7 +701,10 @@ export interface operations {
     "v1.collections.show": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Jeton d'aperçu (JWT HS256, §8.3), envoyé par le serveur Next en mode brouillon. Revérifié à chaque appel : le lot du titulaire est superposé au contenu publié, une fiche non publiée est servie par son slug, et la réponse porte Cache-Control: no-store. Absent ou vide : contenu publié seul. */
+                "X-WC-Preview"?: string;
+            };
             path: {
                 name: string;
             };
@@ -649,6 +721,24 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["CollectionItemsResource"];
                     };
+                };
+            };
+            /** @description Jeton serveur absent ou faux (unauthenticated), ou jeton d’aperçu expiré ou invalide (preview_expired). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Jeton d’aperçu valide, mais permission retirée (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Too many requests */
@@ -673,7 +763,10 @@ export interface operations {
                 per_page?: number | null;
                 scope?: "upcoming" | "past" | "all" | null;
             };
-            header?: never;
+            header?: {
+                /** @description Jeton d'aperçu (JWT HS256, §8.3), envoyé par le serveur Next en mode brouillon. Revérifié à chaque appel : le lot du titulaire est superposé au contenu publié, une fiche non publiée est servie par son slug, et la réponse porte Cache-Control: no-store. Absent ou vide : contenu publié seul. */
+                "X-WC-Preview"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -698,6 +791,24 @@ export interface operations {
                     };
                 };
             };
+            /** @description Jeton serveur absent ou faux (unauthenticated), ou jeton d’aperçu expiré ou invalide (preview_expired). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Jeton d’aperçu valide, mais permission retirée (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
@@ -716,7 +827,10 @@ export interface operations {
     "v1.events.show": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Jeton d'aperçu (JWT HS256, §8.3), envoyé par le serveur Next en mode brouillon. Revérifié à chaque appel : le lot du titulaire est superposé au contenu publié, une fiche non publiée est servie par son slug, et la réponse porte Cache-Control: no-store. Absent ou vide : contenu publié seul. */
+                "X-WC-Preview"?: string;
+            };
             path: {
                 slug: string;
             };
@@ -733,6 +847,24 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["EventDetailResource"];
                     };
+                };
+            };
+            /** @description Jeton serveur absent ou faux (unauthenticated), ou jeton d’aperçu expiré ou invalide (preview_expired). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Jeton d’aperçu valide, mais permission retirée (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Too many requests */
@@ -752,7 +884,10 @@ export interface operations {
     "v1.free-pages.show": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Jeton d'aperçu (JWT HS256, §8.3), envoyé par le serveur Next en mode brouillon. Revérifié à chaque appel : le lot du titulaire est superposé au contenu publié, une fiche non publiée est servie par son slug, et la réponse porte Cache-Control: no-store. Absent ou vide : contenu publié seul. */
+                "X-WC-Preview"?: string;
+            };
             path: {
                 slug: string;
             };
@@ -769,6 +904,24 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["FreePageResource"];
                     };
+                };
+            };
+            /** @description Jeton serveur absent ou faux (unauthenticated), ou jeton d’aperçu expiré ou invalide (preview_expired). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Jeton d’aperçu valide, mais permission retirée (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Too many requests */
@@ -791,7 +944,10 @@ export interface operations {
                 page?: number | null;
                 per_page?: number | null;
             };
-            header?: never;
+            header?: {
+                /** @description Jeton d'aperçu (JWT HS256, §8.3), envoyé par le serveur Next en mode brouillon. Revérifié à chaque appel : le lot du titulaire est superposé au contenu publié, une fiche non publiée est servie par son slug, et la réponse porte Cache-Control: no-store. Absent ou vide : contenu publié seul. */
+                "X-WC-Preview"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -816,6 +972,24 @@ export interface operations {
                     };
                 };
             };
+            /** @description Jeton serveur absent ou faux (unauthenticated), ou jeton d’aperçu expiré ou invalide (preview_expired). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Jeton d’aperçu valide, mais permission retirée (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
@@ -834,7 +1008,10 @@ export interface operations {
     "v1.galleries.show": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Jeton d'aperçu (JWT HS256, §8.3), envoyé par le serveur Next en mode brouillon. Revérifié à chaque appel : le lot du titulaire est superposé au contenu publié, une fiche non publiée est servie par son slug, et la réponse porte Cache-Control: no-store. Absent ou vide : contenu publié seul. */
+                "X-WC-Preview"?: string;
+            };
             path: {
                 slug: string;
             };
@@ -851,6 +1028,24 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["GalleryDetailResource"];
                     };
+                };
+            };
+            /** @description Jeton serveur absent ou faux (unauthenticated), ou jeton d’aperçu expiré ou invalide (preview_expired). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Jeton d’aperçu valide, mais permission retirée (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Too many requests */
@@ -870,7 +1065,10 @@ export interface operations {
     "v1.pages.show": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Jeton d'aperçu (JWT HS256, §8.3), envoyé par le serveur Next en mode brouillon. Revérifié à chaque appel : le lot du titulaire est superposé au contenu publié, une fiche non publiée est servie par son slug, et la réponse porte Cache-Control: no-store. Absent ou vide : contenu publié seul. */
+                "X-WC-Preview"?: string;
+            };
             path: {
                 page: string;
             };
@@ -887,6 +1085,79 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["PageResource"];
                     };
+                };
+            };
+            /** @description Jeton serveur absent ou faux (unauthenticated), ou jeton d’aperçu expiré ou invalide (preview_expired). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Jeton d’aperçu valide, mais permission retirée (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.preview.session": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Jeton d'aperçu (JWT HS256, §8.3), envoyé par le serveur Next en mode brouillon. Revérifié à chaque appel : le lot du titulaire est superposé au contenu publié, une fiche non publiée est servie par son slug, et la réponse porte Cache-Control: no-store. Absent ou vide : contenu publié seul. */
+                "X-WC-Preview"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `PreviewSessionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PreviewSessionResource"];
+                    };
+                };
+            };
+            /** @description Jeton serveur absent ou faux (unauthenticated), ou jeton d’aperçu expiré ou invalide (preview_expired). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Jeton d’aperçu valide, mais permission retirée (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Too many requests */
@@ -906,7 +1177,10 @@ export interface operations {
     "v1.site.show": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Jeton d'aperçu (JWT HS256, §8.3), envoyé par le serveur Next en mode brouillon. Revérifié à chaque appel : le lot du titulaire est superposé au contenu publié, une fiche non publiée est servie par son slug, et la réponse porte Cache-Control: no-store. Absent ou vide : contenu publié seul. */
+                "X-WC-Preview"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -922,8 +1196,33 @@ export interface operations {
                         data: components["schemas"]["SiteResource"];
                         meta: {
                             registry_hash: string;
+                        } | {
+                            preview: {
+                                changeset_id: number;
+                                draft_only: unknown[];
+                                scope: string;
+                            } | null;
+                            registry_hash: string;
                         };
                     };
+                };
+            };
+            /** @description Jeton serveur absent ou faux (unauthenticated), ou jeton d’aperçu expiré ou invalide (preview_expired). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Jeton d’aperçu valide, mais permission retirée (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Too many requests */
@@ -943,7 +1242,10 @@ export interface operations {
     "v1.sitemap.show": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Jeton d'aperçu (JWT HS256, §8.3), envoyé par le serveur Next en mode brouillon. Revérifié à chaque appel : le lot du titulaire est superposé au contenu publié, une fiche non publiée est servie par son slug, et la réponse porte Cache-Control: no-store. Absent ou vide : contenu publié seul. */
+                "X-WC-Preview"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -958,6 +1260,24 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["SitemapResource"];
                     };
+                };
+            };
+            /** @description Jeton serveur absent ou faux (unauthenticated), ou jeton d’aperçu expiré ou invalide (preview_expired). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Jeton d’aperçu valide, mais permission retirée (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Too many requests */

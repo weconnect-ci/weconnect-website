@@ -546,7 +546,7 @@ export type EditKey =
   | "payment_return.states.expired_title"
   | "payment_return.states.expired_text"
   | "payment_return.states.back_label"
-  | "activities.__order"
+  | "collection:activities.__order"
   | `activities#${number}`
   | `activities#${number}.__visible`
   | `activities#${number}.title`
@@ -560,41 +560,41 @@ export type EditKey =
   | `cohorts#${number}.name`
   | `cohorts#${number}.year`
   | `cohorts#${number}.is_active`
-  | "faqs.__order"
+  | "collection:faqs.__order"
   | `faqs#${number}`
   | `faqs#${number}.__visible`
   | `faqs#${number}.question`
   | `faqs#${number}.answer`
   | `faqs#${number}.placement`
-  | "join_profiles.__order"
+  | "collection:join_profiles.__order"
   | `join_profiles#${number}`
   | `join_profiles#${number}.__visible`
   | `join_profiles#${number}.icon`
   | `join_profiles#${number}.title`
   | `join_profiles#${number}.text`
-  | "marquee_items.__order"
+  | "collection:marquee_items.__order"
   | `marquee_items#${number}`
   | `marquee_items#${number}.__visible`
   | `marquee_items#${number}.text`
-  | "mentorship_steps.__order"
+  | "collection:mentorship_steps.__order"
   | `mentorship_steps#${number}`
   | `mentorship_steps#${number}.__visible`
   | `mentorship_steps#${number}.title`
   | `mentorship_steps#${number}.text`
-  | "mission_items.__order"
+  | "collection:mission_items.__order"
   | `mission_items#${number}`
   | `mission_items#${number}.__visible`
   | `mission_items#${number}.icon`
   | `mission_items#${number}.title`
   | `mission_items#${number}.text`
-  | "partners.__order"
+  | "collection:partners.__order"
   | `partners#${number}`
   | `partners#${number}.__visible`
   | `partners#${number}.name`
   | `partners#${number}.logo`
   | `partners#${number}.url`
   | `partners#${number}.description`
-  | "specialties.__order"
+  | "collection:specialties.__order"
   | `specialties#${number}`
   | `specialties#${number}.__visible`
   | `specialties#${number}.title`
@@ -606,12 +606,12 @@ export type EditKey =
   | `specialties#${number}.focus`
   | `specialties#${number}.focus.${number}`
   | `specialties#${number}.image`
-  | "story_steps.__order"
+  | "collection:story_steps.__order"
   | `story_steps#${number}`
   | `story_steps#${number}.__visible`
   | `story_steps#${number}.title`
   | `story_steps#${number}.text`
-  | "testimonials.__order"
+  | "collection:testimonials.__order"
   | `testimonials#${number}`
   | `testimonials#${number}.__visible`
   | `testimonials#${number}.author_name`
@@ -619,7 +619,7 @@ export type EditKey =
   | `testimonials#${number}.quote`
   | `testimonials#${number}.photo`
   | `testimonials#${number}.member`
-  | "values.__order"
+  | "collection:values.__order"
   | `values#${number}`
   | `values#${number}.__visible`
   | `values#${number}.title`

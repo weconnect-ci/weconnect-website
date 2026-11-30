@@ -69,7 +69,7 @@ export default async function HomePage() {
         partners: () => null,
         board: () => null,
         cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} edit={ctaKeys("home.cta")} />,
-      })}
+      }, page.draftOnly)}
     </>
   );
 }

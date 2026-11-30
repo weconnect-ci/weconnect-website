@@ -216,7 +216,7 @@ export default async function EventsPage() {
             </section>
           ) : null,
         cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} edit={ctaKeys("events.cta")} />,
-      })}
+      }, page.draftOnly)}
     </>
   );
 }

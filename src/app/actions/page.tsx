@@ -39,7 +39,7 @@ export default async function ActionsPage() {
           </section>
         ),
         cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} edit={ctaKeys("achievements.cta")} />,
-      })}
+      }, page.draftOnly)}
     </>
   );
 }

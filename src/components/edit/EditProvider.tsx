@@ -49,7 +49,16 @@ function mark(state: "hover" | "selected", element: Element | null) {
 
 const isExternal = (anchor: HTMLAnchorElement) => anchor.origin !== window.location.origin;
 
-export function EditProvider({ session, children }: { session: EditSession; children: ReactNode }) {
+export function EditProvider({
+  session,
+  changes = null,
+  children,
+}: {
+  session: EditSession;
+  /** Changes of the open changeset (`GET /preview/session`), when known. */
+  changes?: number | null;
+  children: ReactNode;
+}) {
   const [overrides, setOverrides] = useState<ReadonlyMap<string, unknown>>(() => new Map());
   const keys = useRef(new Map<string, number>());
 
@@ -71,7 +80,7 @@ export function EditProvider({ session, children }: { session: EditSession; chil
   return (
     <EditContext.Provider value={context}>
       {children}
-      <EditBridge session={session} keys={keys} setOverrides={setOverrides} />
+      <EditBridge session={session} keys={keys} setOverrides={setOverrides} changes={changes} />
     </EditContext.Provider>
   );
 }
@@ -80,8 +89,10 @@ function EditBridge({
   session,
   keys,
   setOverrides,
+  changes,
 }: {
   session: EditSession;
+  changes: number | null;
   keys: React.RefObject<Map<string, number>>;
   setOverrides: React.Dispatch<React.SetStateAction<ReadonlyMap<string, unknown>>>;
 }) {
@@ -245,14 +256,20 @@ function EditBridge({
     };
   }, [editing]);
 
-  return <PreviewBar expired={expired} path={pathname} />;
+  return <PreviewBar expired={expired} path={pathname} changes={changes} />;
 }
 
 /** « Aperçu du brouillon · Quitter » (§8.3), fixed: it never moves the page. */
-function PreviewBar({ expired, path }: { expired: boolean; path: string }) {
+function PreviewBar({ expired, path, changes }: { expired: boolean; path: string; changes: number | null }) {
   return (
     <div className={`preview-bar${expired ? " is-expired" : ""}`} role="status">
       <span>{expired ? "Aperçu expiré" : "Aperçu du brouillon"}</span>
+      {!expired && changes !== null ? (
+        <>
+          <span aria-hidden="true">·</span>
+          <span className="preview-bar-count">{changes === 1 ? "1 modification" : `${changes} modifications`}</span>
+        </>
+      ) : null}
       <span aria-hidden="true">·</span>
       <a href={`/api/draft/disable?path=${encodeURIComponent(path)}`}>Quitter</a>
     </div>

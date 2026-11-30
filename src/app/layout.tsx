@@ -10,7 +10,7 @@ import { Header } from "@/components/layout/Header";
 import { ScrollProgress } from "@/components/layout/ScrollProgress";
 import { SiteLogosProvider } from "@/components/layout/SiteLogos";
 import { SmoothScroll } from "@/components/layout/SmoothScroll";
-import { getSite } from "@/lib/api/queries";
+import { getPreviewSession, getSite } from "@/lib/api/queries";
 import { siteConfig } from "@/lib/config";
 import { jsonLd, organizationJsonLd } from "@/lib/json-ld";
 import { editSession } from "@/lib/edit/session";
@@ -94,6 +94,8 @@ export default async function RootLayout({
   const logos = { logo: site.identity.logo, logo_on_dark: site.identity.logo_on_dark };
   // Draft mode only (§8.3): read after `getSite()`, whose answer tells whether the token still works.
   const session = (await draftMode()).isEnabled ? await editSession() : null;
+  // `GET /preview/session`: the number of changes shown in the preview bar.
+  const changes = session?.status === "active" ? ((await getPreviewSession())?.changeset.changes_count ?? null) : null;
 
   const page = (
     <>
@@ -121,7 +123,13 @@ export default async function RootLayout({
     <html lang="fr" className={`${syne.variable} ${figtree.variable}`}>
       <body suppressHydrationWarning>
         <script {...jsonLd(organizationJsonLd(site))} />
-        {session ? <EditProvider session={session}>{page}</EditProvider> : page}
+        {session ? (
+          <EditProvider session={session} changes={changes}>
+            {page}
+          </EditProvider>
+        ) : (
+          page
+        )}
       </body>
     </html>
   );

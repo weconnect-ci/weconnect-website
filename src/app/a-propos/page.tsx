@@ -129,7 +129,7 @@ export default async function AboutPage() {
         // Board (consigne 13): section not drawn yet, its list is empty today.
         board: () => null,
         cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} edit={ctaKeys("about.cta")} />,
-      })}
+      }, page.draftOnly)}
     </>
   );
 }
