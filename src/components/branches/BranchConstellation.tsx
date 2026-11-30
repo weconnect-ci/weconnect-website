@@ -6,6 +6,7 @@ import { easeOut } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import { rank } from "@/lib/format";
 import type { Specialty } from "@/lib/types";
+import { useStill } from "@/components/edit/EditContext";
 
 /** Drawing area of the SVG (viewBox). */
 const stage = { width: 600, height: 420 };
@@ -55,6 +56,8 @@ export function BranchConstellation({
   idleTitle: string;
   idleText: string;
 }) {
+  // Draft mode: rendered in its final state (§8.6).
+  const still = useStill();
   const nodes = specialties.slice(0, 6);
   const positions = constellationLayout(nodes.length);
   const pairs = constellationEdges(positions);
@@ -76,7 +79,7 @@ export function BranchConstellation({
               x2={positions[b].x}
               y2={positions[b].y}
               className={`constellation-edge${isLit(a, b) ? " is-lit" : ""}`}
-              initial={{ pathLength: 0 }}
+              initial={still ? false : { pathLength: 0 }}
               whileInView={{ pathLength: 1 }}
               viewport={{ once: true }}
               transition={{ duration: 1.2, ease: easeOut, delay: 0.3 }}
@@ -90,7 +93,7 @@ export function BranchConstellation({
               x2={p.x}
               y2={p.y}
               className={`constellation-spoke${isLit(i) ? " is-lit" : ""}`}
-              initial={{ pathLength: 0 }}
+              initial={still ? false : { pathLength: 0 }}
               whileInView={{ pathLength: 1 }}
               viewport={{ once: true }}
               transition={{ duration: 1, ease: easeOut, delay: 0.1 * i }}
@@ -101,7 +104,7 @@ export function BranchConstellation({
             cy={center.y}
             r="54"
             className="constellation-core"
-            initial={{ scale: 0 }}
+            initial={still ? false : { scale: 0 }}
             whileInView={{ scale: 1 }}
             viewport={{ once: true }}
             transition={{ type: "spring", stiffness: 200, damping: 14 }}
@@ -139,7 +142,7 @@ export function BranchConstellation({
         <AnimatePresence mode="wait">
           <motion.div
             key={current?.slug ?? "all"}
-            initial={{ opacity: 0, y: 14 }}
+            initial={still ? false : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -14 }}
             transition={{ duration: 0.35, ease: easeOut }}

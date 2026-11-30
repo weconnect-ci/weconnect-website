@@ -1,0 +1,50 @@
+/* ——— Edit mode (ARCHITECTURE §8.6): only active in draft mode, the public site never matches ——— */
+
+/* Zones: an outline drawn inside the box, so that it never moves the layout. */
+html[data-wc-editing] [data-edit],
+html[data-wc-editing] [data-edit-item] {
+  cursor: pointer;
+}
+
+[data-edit-state="hover"] {
+  outline: 2px dashed var(--wc-orange);
+  outline-offset: -2px;
+}
+
+[data-edit-state="selected"] {
+  outline: 2px solid var(--wc-orange);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px rgba(243, 146, 0, 0.18);
+}
+
+/* « Aperçu du brouillon · Quitter »: fixed, discreet, above everything but the dialogs. */
+.preview-bar {
+  position: fixed;
+  left: max(0.75rem, env(safe-area-inset-left));
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.9rem;
+  border-radius: 999px;
+  background: var(--wc-ink);
+  color: var(--wc-white);
+  font-size: 0.8rem;
+  font-weight: 700;
+  box-shadow: 0 12px 30px -14px rgba(2, 30, 62, 0.6);
+}
+
+.preview-bar.is-expired {
+  background: var(--wc-orange);
+  color: var(--wc-ink);
+}
+
+.preview-bar a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

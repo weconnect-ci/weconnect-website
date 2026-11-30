@@ -6,9 +6,12 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Icon } from "@/components/ui/Icon";
 import type { PageSections } from "@/lib/types";
+import { useStill } from "@/components/edit/EditContext";
 
 /** "Wecode forme, We.Connect relie" — two cards joined by an animated link. */
 export function Positioning({ content }: { content: PageSections["about"]["positioning"] }) {
+  // Draft mode: rendered in its final state (§8.6).
+  const still = useStill();
   return (
     <section className="section section-fog" aria-labelledby="positioning-title">
       <div className="container">
@@ -23,7 +26,7 @@ export function Positioning({ content }: { content: PageSections["about"]["posit
         <div className="positioning">
           <motion.div
             className="positioning-card"
-            initial={{ opacity: 0, y: 40 }}
+            initial={still ? false : { opacity: 0, y: 40 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-10%" }}
             transition={{ duration: 0.9, ease: easeOut }}
@@ -36,13 +39,13 @@ export function Positioning({ content }: { content: PageSections["about"]["posit
 
           <div className="positioning-link" aria-hidden="true">
             <motion.span
-              initial={{ scaleX: 0 }}
+              initial={still ? false : { scaleX: 0 }}
               whileInView={{ scaleX: 1 }}
               viewport={{ once: true, margin: "-10%" }}
               transition={{ duration: 1.1, ease: easeOut, delay: 0.4 }}
             />
             <motion.i
-              initial={{ scale: 0 }}
+              initial={still ? false : { scale: 0 }}
               whileInView={{ scale: 1 }}
               viewport={{ once: true, margin: "-10%" }}
               transition={{ type: "spring", stiffness: 260, damping: 14, delay: 1.2 }}
@@ -51,7 +54,7 @@ export function Positioning({ content }: { content: PageSections["about"]["posit
 
           <motion.div
             className="positioning-card is-brand"
-            initial={{ opacity: 0, y: 40 }}
+            initial={still ? false : { opacity: 0, y: 40 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-10%" }}
             transition={{ duration: 0.9, ease: easeOut, delay: 0.15 }}

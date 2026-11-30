@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree, Syne } from "next/font/google";
+import { draftMode } from "next/headers";
 import { connection } from "next/server";
+import { EditProvider } from "@/components/edit/EditProvider";
 import { Cursor } from "@/components/layout/Cursor";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
@@ -10,6 +12,7 @@ import { SmoothScroll } from "@/components/layout/SmoothScroll";
 import { getSite } from "@/lib/api/queries";
 import { siteConfig } from "@/lib/config";
 import { jsonLd, organizationJsonLd } from "@/lib/json-ld";
+import { editSession } from "@/lib/edit/session";
 import { mediaSrc, shareImage } from "@/lib/media";
 import "./globals.css";
 
@@ -88,30 +91,38 @@ export default async function RootLayout({
   const site = await getSite();
   const { header, footer, ui } = site.layout;
   const logos = { logo: site.identity.logo, logo_on_dark: site.identity.logo_on_dark };
+  // Draft mode only (§8.3): read after `getSite()`, whose answer tells whether the token still works.
+  const session = (await draftMode()).isEnabled ? await editSession() : null;
+
+  const page = (
+    <>
+      <a className="skip-link" href="#contenu">
+        {ui.skip_link}
+      </a>
+      <SmoothScroll />
+      <ScrollProgress />
+      <Header labels={header} contact={site.contact} logos={logos} />
+      <main id="contenu">
+        <SiteLogosProvider value={logos}>{children}</SiteLogosProvider>
+      </main>
+      <Footer
+        footer={footer}
+        header={header}
+        contact={site.contact}
+        tagline={site.identity.tagline}
+        logos={logos}
+        social={site.social}
+        pages={site.footer_pages}
+      />
+      <Cursor />
+    </>
+  );
 
   return (
     <html lang="fr" className={`${syne.variable} ${figtree.variable}`}>
       <body suppressHydrationWarning>
         <script {...jsonLd(organizationJsonLd(site))} />
-        <a className="skip-link" href="#contenu">
-          {ui.skip_link}
-        </a>
-        <SmoothScroll />
-        <ScrollProgress />
-        <Header labels={header} contact={site.contact} logos={logos} />
-        <main id="contenu">
-          <SiteLogosProvider value={logos}>{children}</SiteLogosProvider>
-        </main>
-        <Footer
-          footer={footer}
-          header={header}
-          contact={site.contact}
-          tagline={site.identity.tagline}
-          logos={logos}
-          social={site.social}
-          pages={site.footer_pages}
-        />
-        <Cursor />
+        {session ? <EditProvider session={session}>{page}</EditProvider> : page}
       </body>
     </html>
   );

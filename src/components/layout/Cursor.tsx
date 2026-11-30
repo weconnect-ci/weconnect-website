@@ -2,6 +2,7 @@
 
 import { motion, useMotionValue, useSpring } from "motion/react";
 import { useEffect, useState } from "react";
+import { useStill } from "@/components/edit/EditContext";
 
 /** Dot + trailing ring cursor, only on devices with a fine pointer. */
 export function Cursor() {
@@ -12,11 +13,13 @@ export function Cursor() {
   const y = useMotionValue(-100);
   const ringX = useSpring(x, { stiffness: 380, damping: 32, mass: 0.5 });
   const ringY = useSpring(y, { stiffness: 380, damping: 32, mass: 0.5 });
+  // Draft mode: the system cursor, which shows what can be selected (§8.6).
+  const still = useStill();
 
   useEffect(() => {
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!fine || reduce) return;
+    if (!fine || reduce || still) return;
     setEnabled(true);
     document.documentElement.classList.add("has-cursor");
 
@@ -36,7 +39,7 @@ export function Cursor() {
       document.removeEventListener("pointerleave", leave);
       document.documentElement.classList.remove("has-cursor");
     };
-  }, [x, y]);
+  }, [x, y, still]);
 
   if (!enabled) return null;
 

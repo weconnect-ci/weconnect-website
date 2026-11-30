@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
+import { useStill } from "@/components/edit/EditContext";
 import { easeOut } from "@/components/motion/Reveal";
 import { SplitText } from "@/components/motion/SplitText";
 import { ButtonLink } from "@/components/ui/Button";
@@ -24,7 +25,9 @@ export function PageHero({
 }) {
   const { kicker, title, title_accents: accents, lead, image, buttons } = content;
   const ref = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
+  // Draft mode: final state at once, no scroll-linked motion (§8.6).
+  const still = useStill();
+  const reduce = useReducedMotion() || still;
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start start", "end start"],
@@ -52,7 +55,7 @@ export function PageHero({
         {kicker ? (
           <motion.span
             className="kicker kicker-light"
-            initial={{ opacity: 0, x: -20 }}
+            initial={still ? false : { opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8, ease: easeOut, delay: 0.1 }}
           >
@@ -71,7 +74,7 @@ export function PageHero({
         {lead ? (
           <motion.p
             className="page-hero-lead"
-            initial={{ opacity: 0, y: 24 }}
+            initial={still ? false : { opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease: easeOut, delay: 0.7 }}
           >
@@ -81,7 +84,7 @@ export function PageHero({
         {buttons.length ? (
           <motion.div
             className="hero-actions"
-            initial={{ opacity: 0, y: 24 }}
+            initial={still ? false : { opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease: easeOut, delay: 0.85 }}
           >
@@ -111,11 +114,12 @@ export function HeroButtons({ buttons }: { buttons: LinkField[] }) {
 }
 
 export function ScrollCue({ label }: { label: string }) {
+  const still = useStill();
   return (
     <motion.div
       className="scroll-cue"
       aria-hidden="true"
-      initial={{ opacity: 0 }}
+      initial={still ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ delay: 1.4, duration: 1 }}
     >

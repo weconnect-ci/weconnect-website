@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import type { IconName } from "@/lib/types";
+import { useStill } from "@/components/edit/EditContext";
 
 const circle = (cx: number, cy: number, r: number) =>
   `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`;
@@ -63,6 +64,8 @@ export function Icon({
   draw?: boolean;
   strokeWidth?: number;
 }) {
+  // Draft mode: rendered in its final state (§8.6).
+  const still = useStill();
   return (
     <svg
       className={className ?? "icon"}
@@ -79,7 +82,7 @@ export function Icon({
           <motion.path
             key={i}
             d={d}
-            initial={{ pathLength: 0, opacity: 0 }}
+            initial={still ? false : { pathLength: 0, opacity: 0 }}
             whileInView={{ pathLength: 1, opacity: 1 }}
             viewport={{ once: true }}
             transition={{

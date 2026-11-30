@@ -7,6 +7,7 @@ import { ActionCard } from "@/components/actions/ActionCard";
 import { easeOut } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import type { AchievementSummary, Category } from "@/lib/types";
+import { useStill } from "@/components/edit/EditContext";
 
 export type ActionsExplorerLabels = {
   filter_all_label: string;
@@ -32,6 +33,8 @@ export function ActionsExplorer({
   /** `layout.ui.achievement_card_cta` */
   cardCtaLabel: string;
 }) {
+  // Draft mode: rendered in its final state (§8.6).
+  const still = useStill();
   /** Slug of the selected category, `null` for all. */
   const [filter, setFilter] = useState<string | null>(null);
   const filters = [{ slug: null, name: labels.filter_all_label }, ...categories];
@@ -64,7 +67,7 @@ export function ActionsExplorer({
             <motion.div
               key={achievement.slug}
               layout
-              initial={{ opacity: 0, y: 40 }}
+              initial={still ? false : { opacity: 0, y: 40 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95 }}
               transition={{ duration: 0.6, ease: easeOut }}
@@ -75,7 +78,7 @@ export function ActionsExplorer({
           <motion.div
             key="next"
             layout
-            initial={{ opacity: 0, y: 40 }}
+            initial={still ? false : { opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: easeOut, delay: 0.1 }}
           >

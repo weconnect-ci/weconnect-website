@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Photo } from "@/components/ui/Photo";
 import { rank } from "@/lib/format";
 import type { HeadingFields, Specialty } from "@/lib/types";
+import { useStill } from "@/components/edit/EditContext";
 
 /**
  * Pinned section: vertical scroll drives a horizontal track of branch panels, whatever their
@@ -31,12 +32,14 @@ export function BranchesScroller({
   const trackRef = useRef<HTMLDivElement>(null);
   const [distance, setDistance] = useState(0);
   const [pinned, setPinned] = useState(false);
+  // Draft mode: the vertical version, so that every panel is visible and clickable (§8.6).
+  const still = useStill();
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 960px) and (prefers-reduced-motion: no-preference)");
     const measure = () => {
       const track = trackRef.current;
-      setPinned(mq.matches);
+      setPinned(mq.matches && !still);
       if (track) setDistance(Math.max(0, track.scrollWidth - window.innerWidth));
     };
     measure();
@@ -49,7 +52,7 @@ export function BranchesScroller({
       window.removeEventListener("resize", measure);
       mq.removeEventListener("change", measure);
     };
-  }, []);
+  }, [still]);
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,

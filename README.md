@@ -29,7 +29,7 @@ Toutes sont lues **à l’exécution**, sauf `NEXT_PUBLIC_SITE_URL` (figée à l
 | `WC_API_TOKEN` | Un des jetons `FRONT_API_TOKENS` du backend (secret) |
 | `WC_PUBLIC_API_URL` | API vue du navigateur (formulaires) |
 | `WC_MEDIA_ORIGIN` | Origine des médias du backend (images, contrôle des messages de l’éditeur) |
-| `WC_ADMIN_ORIGIN` | Origine de l’admin (mode édition) |
+| `WC_ADMIN_ORIGIN` | Origine de l’admin : seule origine autorisée à afficher le site dans un cadre et à lui envoyer des messages (mode édition) |
 | `REVALIDATE_SECRET` | Même valeur que `FRONT_REVALIDATE_SECRET` du backend (secret) |
 | `PREVIEW_TOKEN_SECRET` | Même valeur que `PREVIEW_TOKEN_SECRET` du backend (secret) |
 
@@ -41,7 +41,7 @@ Toutes sont lues **à l’exécution**, sauf `NEXT_PUBLIC_SITE_URL` (figée à l
 | `npm run build` | Build de production ; n’appelle jamais l’API (les pages sont rendues à la requête) |
 | `npm start` | Servir le build de production |
 | `npm run lint` | ESLint |
-| `npm run test:unit` | Tests unitaires (régénération, texte riche, médias) |
+| `npm run test:unit` | Tests unitaires (régénération, aperçu, pont de l’éditeur, texte riche, médias) |
 | `npm run test:visual` | Parité visuelle contre les captures de référence (build de production, voir `playwright.config.ts`) |
 | `npm run gen:contracts` | Régénère `src/lib/api/schema.d.ts` et `src/lib/edit/registry.gen.ts` depuis `php artisan contracts:export` du backend (`CONTRACTS_DIR`, par défaut `../backend-weconnect/build/contracts`). `-- --check` échoue s’ils ne sont plus à jour |
 
@@ -51,20 +51,22 @@ Les deux fichiers générés ne se modifient jamais à la main.
 
 - Chaque lecture de l’API passe par le cache de données de Next, avec les étiquettes du registre et un filet de sécurité d’une heure.
 - À chaque publication, le backend appelle `POST /api/revalidate` (requête signée) : la page suivante relit l’API.
+- L’éditeur visuel de l’admin charge le site dans un cadre par `/api/draft` (jeton signé, 15 minutes au plus) : le site lit alors le brouillon sans cache, annote les zones modifiables et dialogue avec l’admin par `postMessage`. `/api/draft/disable` quitte l’aperçu.
 
 ## Structure
 
 ```text
 src/
-  app/                 # Routes et /api/revalidate
+  app/                 # Routes, /api/revalidate, /api/draft
   components/
     layout/            # Header, Footer, SmoothScroll (Lenis), ScrollProgress, Cursor
     motion/            # Primitives d’animation (Reveal, SplitText, ScrollWords, Marquee, Magnetic, Parallax)
     ui/                # Boutons, icônes, logo, NetworkCanvas, PageHero, SectionHeading, CtaBanner, RichText
-    home/ about/ branches/ activities/ events/ actions/ join/   # Sections par page
+    edit/              # Mode édition : EditProvider (pont avec l’admin, barre d’aperçu), Editable
+    home/ about/ branches/ activities/ events/ actions/ galleries/ join/   # Sections par page
   lib/
     api/               # server.ts (jeton, cache, aperçu), queries.ts, browser.ts, schema.d.ts (généré)
-    edit/              # registry.gen.ts (généré)
+    edit/              # registry.gen.ts (généré), jeton d’aperçu, protocole de l’éditeur
     types/             # Types du contenu, aux noms de l’API
   styles/              # base, layout, components, home, pages
 public/                # Icônes, image de partage par défaut (secours)
@@ -72,7 +74,7 @@ public/                # Icônes, image de partage par défaut (secours)
 
 ## Déployer
 
-L’image Docker est construite par GitHub Actions sans accès au backend (`Dockerfile`, `.github/workflows/deploy.yml`), puis lancée avec les variables ci-dessus. 
+L’image Docker est construite par GitHub Actions sans accès au backend (`Dockerfile`, `.github/workflows/deploy.yml`), puis lancée avec les variables ci-dessus. L’hébergeur ne doit ajouter aucun en-tête `X-Frame-Options` : le site pose lui-même `Content-Security-Policy: frame-ancestors` pour l’admin.
 
 ## Charte
 

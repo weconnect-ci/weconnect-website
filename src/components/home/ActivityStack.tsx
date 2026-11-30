@@ -14,6 +14,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Photo } from "@/components/ui/Photo";
 import { rank } from "@/lib/format";
 import type { Activity, HeadingFields } from "@/lib/types";
+import { useStill } from "@/components/edit/EditContext";
 
 /** Card colour by rank (fixed by the design); the home page features 1 to 4 activities. */
 const tones = ["blue", "light", "orange", "deep"] as const;
@@ -77,7 +78,9 @@ function StackCard({
   activity: Activity;
   linkLabel: string;
 }) {
-  const reduce = useReducedMotion();
+  // Draft mode: cards stay flat and readable (§8.6).
+  const still = useStill();
+  const reduce = useReducedMotion() || still;
   const target = 1 - (total - index - 1) * 0.05;
   const scale = useTransform(progress, [index / total, 1], [1, target]);
   const dim = useTransform(progress, [index / total, 1], [0, (total - index - 1) * 0.12]);

@@ -11,6 +11,7 @@ import {
   useVelocity,
 } from "motion/react";
 import { useRef } from "react";
+import { useStill } from "@/components/edit/EditContext";
 
 const wrap = (min: number, max: number, v: number) => {
   const range = max - min;
@@ -30,6 +31,8 @@ export function Marquee({
   className?: string;
 }) {
   const reduce = useReducedMotion();
+  // Draft mode: the band stands still (§8.6).
+  const still = useStill();
   const baseX = useMotionValue(0);
   const { scrollY } = useScroll();
   const velocity = useVelocity(scrollY);
@@ -39,7 +42,7 @@ export function Marquee({
   const direction = useRef(1);
 
   useAnimationFrame((_, delta) => {
-    if (reduce) return;
+    if (reduce || still) return;
     let moveBy = direction.current * baseVelocity * (delta / 1000);
     const f = factor.get();
     if (f < 0) direction.current = -1;

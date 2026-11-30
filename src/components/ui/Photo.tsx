@@ -10,6 +10,7 @@ import { useRef, type ReactNode } from "react";
 import { easeOut } from "@/components/motion/Reveal";
 import { MediaImage } from "@/components/ui/MediaImage";
 import type { Media } from "@/lib/types";
+import { useStill } from "@/components/edit/EditContext";
 
 /**
  * Framed photo: reveals with a clip-path wipe when it enters the viewport and
@@ -35,6 +36,7 @@ export function Photo({
   decorative?: boolean;
 }) {
   const reduce = useReducedMotion();
+  const still = useStill();
   const image = (
     <MediaImage
       media={media}
@@ -49,12 +51,12 @@ export function Photo({
   return (
     <motion.div
       className={`photo ${className ?? ""}`.trim()}
-      initial={reveal && !reduce ? { clipPath: "inset(100% 0% 0% 0%)" } : false}
+      initial={reveal && !reduce && !still ? { clipPath: "inset(100% 0% 0% 0%)" } : false}
       whileInView={{ clipPath: "inset(0% 0% 0% 0%)" }}
       viewport={{ once: true, margin: "0px 0px -10% 0px" }}
       transition={{ duration: 1.2, ease: easeOut }}
     >
-      {parallax && !reduce ? (
+      {parallax && !reduce && !still ? (
         <ParallaxLayer distance={parallax}>{image}</ParallaxLayer>
       ) : (
         <div className="photo-inner" style={{ inset: 0 }}>

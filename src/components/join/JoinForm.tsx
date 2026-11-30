@@ -6,6 +6,7 @@ import { easeOut } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import { fillTemplate } from "@/lib/format";
 import type { ContactSettings, JoinProfile, PageSections, Specialty } from "@/lib/types";
+import { useEditScope, useStill } from "@/components/edit/EditContext";
 
 type Status = "idle" | "sent";
 
@@ -46,12 +47,17 @@ export function JoinForm({
   specialties: Specialty[];
   contact: ContactSettings;
 }) {
+  // Draft mode: rendered in its final state (§8.6).
+  const still = useStill();
   const [profile, setProfile] = useState(profiles[0]?.key ?? "");
+  // Edit mode: the form is disabled, its labels stay selectable (§8.6).
+  const locked = useEditScope();
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (locked) return;
     const form = e.currentTarget;
     if (!form.checkValidity()) {
       setError(content.error_text);
@@ -86,7 +92,7 @@ export function JoinForm({
             <motion.label
               key={p.key}
               className={`profile-card${profile === p.key ? " is-selected" : ""}`}
-              initial={{ opacity: 0, y: 30 }}
+              initial={still ? false : { opacity: 0, y: 30 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.7, ease: easeOut, delay: i * 0.08 }}
@@ -94,6 +100,7 @@ export function JoinForm({
             >
               <input
                 type="radio"
+                disabled={locked}
                 name="profile"
                 value={p.key}
                 checked={profile === p.key}
@@ -142,7 +149,7 @@ export function JoinForm({
             className="join-form"
             onSubmit={onSubmit}
             noValidate
-            initial={{ opacity: 0, y: 30 }}
+            initial={still ? false : { opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             exit={{ opacity: 0, y: -20 }}
@@ -152,11 +159,11 @@ export function JoinForm({
               <span>02</span> {content.step2_label}
             </p>
             <div className="form-grid">
-              <Field name="name" label={content.name_label} required autoComplete="name" />
-              <Field name="email" label={content.email_label} type="email" required autoComplete="email" />
-              <Field name="phone" label={content.phone_label} type="tel" autoComplete="tel" />
+              <Field name="name" locked={locked} label={content.name_label} required autoComplete="name" />
+              <Field name="email" locked={locked} label={content.email_label} type="email" required autoComplete="email" />
+              <Field name="phone" locked={locked} label={content.phone_label} type="tel" autoComplete="tel" />
               <div className="field">
-                <select name="branch" id="branch" defaultValue="">
+                <select name="branch" id="branch" defaultValue="" disabled={locked}>
                   <option value="">{content.specialty_none_label}</option>
                   {specialties.map((b) => (
                     <option key={b.slug} value={b.title}>
@@ -169,7 +176,7 @@ export function JoinForm({
                 </label>
               </div>
               <div className="field field-full">
-                <textarea name="message" id="message" rows={4} placeholder=" " />
+                <textarea name="message" id="message" rows={4} placeholder=" " readOnly={locked} />
                 <label htmlFor="message">{content.message_label}</label>
               </div>
             </div>
@@ -179,7 +186,7 @@ export function JoinForm({
               </p>
             ) : null}
             <div className="form-foot">
-              <button type="submit" className="btn btn-blue">
+              <button type="submit" className="btn btn-blue" aria-disabled={locked || undefined}>
                 <span className="btn-label">{content.submit_label}</span>
                 <span className="btn-arrow" aria-hidden="true">
                   <Icon name="arrow" className="btn-arrow-icon" strokeWidth={2.2} />
@@ -201,12 +208,14 @@ function Field({
   type = "text",
   required,
   autoComplete,
+  locked = false,
 }: {
   name: string;
   label: string;
   type?: string;
   required?: boolean;
   autoComplete?: string;
+  locked?: boolean;
 }) {
   return (
     <div className="field">
@@ -217,6 +226,7 @@ function Field({
         required={required}
         autoComplete={autoComplete}
         placeholder=" "
+        readOnly={locked}
       />
       <label htmlFor={name}>
         {label}

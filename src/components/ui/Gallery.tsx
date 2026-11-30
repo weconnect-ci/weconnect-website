@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import { MediaImage } from "@/components/ui/MediaImage";
 import { fullscreenImageProps } from "@/lib/media";
 import type { GalleryItem } from "@/lib/types";
+import { useStill } from "@/components/edit/EditContext";
 
 export type LightboxLabels = { close: string; previous: string; next: string };
 
@@ -16,6 +17,8 @@ export type LightboxLabels = { close: string; previous: string; next: string };
  * its natural size at most, never stretched to the screen (ARCHITECTURE §10.3).
  */
 export function Gallery({ items, labels }: { items: GalleryItem[]; labels: LightboxLabels }) {
+  // Draft mode: rendered in its final state (§8.6).
+  const still = useStill();
   const [open, setOpen] = useState<number | null>(null);
 
   const close = useCallback(() => setOpen(null), []);
@@ -50,7 +53,7 @@ export function Gallery({ items, labels }: { items: GalleryItem[]; labels: Light
             type="button"
             className="gallery-item"
             onClick={() => setOpen(i)}
-            initial={{ opacity: 0, y: 30 }}
+            initial={still ? false : { opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.7, ease: easeOut, delay: (i % 3) * 0.08 }}

@@ -12,6 +12,7 @@ import { Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { rank } from "@/lib/format";
 import type { MentorshipStep, PageSections } from "@/lib/types";
+import { useStill } from "@/components/edit/EditContext";
 
 const mentors = [
   { x: 90, y: 70 },
@@ -38,7 +39,9 @@ export function MentorshipFlow({
   steps: MentorshipStep[];
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
+  // Draft mode: the diagram is drawn at once (§8.6).
+  const still = useStill();
+  const reduce = useReducedMotion() || still;
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.8", "end 0.4"] });
 
   return (
