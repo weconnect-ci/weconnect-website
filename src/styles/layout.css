@@ -412,11 +412,63 @@ html.menu-open {
 .footer-bottom {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   padding: 1.5rem 0 2rem;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 0.88rem;
+}
+
+.footer-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-social a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.85);
+  transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.footer-social a:hover {
+  color: var(--wc-ink);
+  border-color: var(--wc-orange);
+  background: var(--wc-orange);
+}
+
+.footer-social-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  transition: color 0.25s ease;
+}
+
+.footer-legal a:hover {
+  color: var(--wc-white);
 }
 
 /* ——— Scroll progress ——— */

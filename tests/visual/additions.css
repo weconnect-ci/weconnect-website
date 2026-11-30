@@ -1,0 +1,11 @@
+/*
+ * Additions made on purpose after the parity of the switch to the API (§13 steps 5, 6 and 12),
+ * hidden while comparing with the reference captures: everything else must stay identical.
+ * Each one is captured and documented separately (design report, wave 4).
+ */
+.footer-gallery-link, /* « Galeries photos » in the footer « Explorer » column (Q14) */
+.events-galleries, /* latest galleries on /evenements (A.5 n° 4) */
+.footer-social, /* filled `social` settings (none in the seeders) */
+.footer-legal /* free pages `show_in_footer` (none published in the seeders) */ {
+  display: none !important;
+}

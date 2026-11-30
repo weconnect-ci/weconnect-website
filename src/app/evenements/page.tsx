@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Countdown } from "@/components/events/Countdown";
+import { GalleryCard } from "@/components/galleries/GalleryCard";
 import { countdownLabels, EventCard, eventPlace, eventWhen } from "@/components/events/EventCard";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
@@ -11,7 +12,7 @@ import { Photo } from "@/components/ui/Photo";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { getEvents, getPage, getSite } from "@/lib/api/queries";
 import { pageMetadata } from "@/lib/metadata";
-import { renderSections } from "@/lib/sections";
+import { renderSections, sectionContent } from "@/lib/sections";
 import type { EventSummary, LayoutUi, PageSections } from "@/lib/types";
 
 export async function generateMetadata() {
@@ -69,12 +70,14 @@ function FeaturedEvent({
 }
 
 export default async function EventsPage() {
-  const [site, page, upcoming, past] = await Promise.all([
+  const [site, page, upcoming, past, galleriesPage] = await Promise.all([
     getSite(),
     getPage("events"),
     getEvents({ scope: "upcoming" }),
     getEvents({ scope: "past" }),
+    getPage("galleries"),
   ]);
+  const latestGalleries = page.relations.latest_galleries ?? [];
   const { ui } = site.layout;
   const [featured, ...nextOnes] = upcoming;
 
@@ -145,8 +148,35 @@ export default async function EventsPage() {
             </div>
           </section>
         ),
-        // Latest galleries (§13 step 5): drawn with the galleries pages.
-        galleries: () => null,
+        // The latest galleries and the way to all of them (§13 step 5, Q14). Hidden without a gallery.
+        galleries: (content) =>
+          latestGalleries.length ? (
+            <section className="section events-galleries" aria-labelledby="galleries-title">
+              <div className="container">
+                <div className="section-head-row">
+                  <SectionHeading
+                    id="galleries-title"
+                    kicker={content.kicker}
+                    title={content.title}
+                    accents={content.title_accents}
+                    lead={content.lead}
+                  />
+                  <Reveal className="section-head-actions" delay={0.2}>
+                    <ButtonLink href={content.button_href} variant="outline" arrow={false} magnetic={false}>
+                      {content.button_label}
+                    </ButtonLink>
+                  </Reveal>
+                </div>
+                <Stagger className="galleries-grid">
+                  {latestGalleries.map((gallery) => (
+                    <StaggerItem key={gallery.slug}>
+                      <GalleryCard gallery={gallery} labels={sectionContent(galleriesPage, "list")} />
+                    </StaggerItem>
+                  ))}
+                </Stagger>
+              </div>
+            </section>
+          ) : null,
         cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} />,
       })}
     </>

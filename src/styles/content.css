@@ -663,3 +663,157 @@
   font-size: 0.9rem;
   color: rgba(255, 255, 255, 0.75);
 }
+
+/* ——— Galleries (§13 step 5): the photo is the card ——— */
+.galleries-grid {
+  display: grid;
+  gap: 2.5rem 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+}
+
+.gallery-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  height: 100%;
+}
+
+.gallery-card-link {
+  display: grid;
+  gap: 0.9rem;
+  width: 100%;
+  border-radius: var(--radius-lg);
+}
+
+.gallery-card-media {
+  position: relative;
+}
+
+.gallery-card-media .photo {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-lg);
+}
+
+.gallery-card-link:hover .photo img {
+  transform: scale(1.06);
+}
+
+.gallery-card-count {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  background: var(--wc-white);
+  color: var(--wc-blue);
+  font-size: 0.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 12px 30px -14px rgba(2, 30, 62, 0.5);
+}
+
+.gallery-card h3 {
+  margin: 0;
+  font-size: clamp(1.3rem, 2vw, 1.6rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: var(--wc-ink);
+  transition: color 0.3s ease;
+}
+
+.gallery-card-link:hover h3 {
+  color: var(--wc-blue);
+}
+
+.gallery-card p {
+  margin: 0;
+  color: var(--wc-muted);
+  font-size: 0.98rem;
+}
+
+.gallery-card-event {
+  min-height: 44px;
+}
+
+.gallery-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.gallery-head .back-link {
+  margin-bottom: 0;
+}
+
+.gallery-count {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--wc-muted);
+}
+
+/* ——— Free pages (§13 step 6): a readable column of sanitised rich text ——— */
+.free-page {
+  max-width: 68ch;
+}
+
+.free-page :where(p, ul, ol, blockquote) {
+  margin: 0 0 1.25rem;
+  font-size: 1.08rem;
+  color: var(--wc-muted);
+}
+
+.free-page :where(h2, h3) {
+  margin: 2.5rem 0 1rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--wc-ink);
+}
+
+.free-page h2 {
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+}
+
+.free-page h3 {
+  font-size: clamp(1.2rem, 2vw, 1.45rem);
+}
+
+.free-page :where(ul, ol) {
+  padding-left: 1.25rem;
+}
+
+.free-page ul {
+  list-style: disc;
+}
+
+.free-page ol {
+  list-style: decimal;
+}
+
+.free-page li + li {
+  margin-top: 0.35rem;
+}
+
+.free-page blockquote {
+  padding-left: 1.25rem;
+  border-left: 3px solid var(--wc-orange);
+}
+
+.free-page a {
+  color: var(--wc-blue);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

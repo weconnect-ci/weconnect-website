@@ -15,6 +15,9 @@ import type {
   Category,
   EventDetail,
   EventSummary,
+  FreePage,
+  GalleryDetail,
+  GallerySummary,
   PageData,
   PageKey,
   SiteData,
@@ -119,4 +122,34 @@ export async function getAchievement(slug: string): Promise<AchievementDetail | 
 export async function getSitemap(): Promise<{ path: string; updated_at: string | null }[]> {
   const client = await serverClient({ tags: ["sitemap"] });
   return bodyOf(await client.GET("/sitemap"), "/sitemap").data;
+}
+
+/** `GET /galleries`, most recent first, every page. */
+export async function getGalleries(): Promise<GallerySummary[]> {
+  const client = await serverClient({ tags: ["galleries"] });
+  const galleries: GallerySummary[] = [];
+  for (let page = 1; ; page++) {
+    const { data, meta } = bodyOf(await client.GET("/galleries", { params: { query: { page } } }), "/galleries");
+    galleries.push(...data);
+    const pagination = (meta as { pagination?: Pagination } | undefined)?.pagination;
+    if (!pagination || page >= pagination.last_page) return galleries;
+  }
+}
+
+/** `GET /galleries/{slug}` */
+export async function getGallery(slug: string): Promise<GalleryDetail | null> {
+  const client = await serverClient({ tags: ["galleries", `gallery:${slug}`] });
+  const response = await orNull(
+    client.GET("/galleries/{slug}", { params: { path: { slug } } }).then((r) => bodyOf(r, `/galleries/${slug}`)),
+  );
+  return response?.data ?? null;
+}
+
+/** `GET /free-pages/{slug}` (§13 step 6). */
+export async function getFreePage(slug: string): Promise<FreePage | null> {
+  const client = await serverClient({ tags: [`free-page:${slug}`] });
+  const response = await orNull(
+    client.GET("/free-pages/{slug}", { params: { path: { slug } } }).then((r) => bodyOf(r, `/free-pages/${slug}`)),
+  );
+  return response?.data ?? null;
 }

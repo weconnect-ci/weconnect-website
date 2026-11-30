@@ -14,7 +14,11 @@ type AllIcons =
   | "mail"
   | "pin"
   | "plus"
-  | "check";
+  | "check"
+  | SocialNetwork;
+
+/** Networks of the `social` settings, shown in the footer when filled. */
+export type SocialNetwork = "facebook" | "linkedin" | "instagram" | "tiktok" | "youtube" | "x";
 
 const paths: Record<AllIcons, string[]> = {
   shield: ["M12 3l8 3v6c0 5-3.5 8.4-8 9-4.5-.6-8-4-8-9V6l8-3z", "M8.8 12.2l2.2 2.2 4.4-4.6"],
@@ -38,6 +42,13 @@ const paths: Record<AllIcons, string[]> = {
   pin: ["M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11z", circle(12, 10, 2.5)],
   plus: ["M12 5v14", "M5 12h14"],
   check: ["M5 12.5l4.5 4.5L19 7.5"],
+  // Outline marks of the social networks, drawn with the same stroke as the other icons.
+  facebook: ["M14.5 21v-7.5H17l.5-3h-3V8.6c0-.9.4-1.6 1.7-1.6H18V4.3a17 17 0 0 0-2.4-.2c-2.5 0-4.1 1.5-4.1 4.2v2.2H9v3h2.5V21"],
+  linkedin: ["M4 4.5h16v15H4z", "M8 10.5V16", "M8 7.6v.1", "M11.5 16v-5.5", "M11.5 13c0-1.6 1-2.6 2.3-2.6s2.2.9 2.2 2.6V16"],
+  instagram: ["M7.5 3h9A4.5 4.5 0 0 1 21 7.5v9a4.5 4.5 0 0 1-4.5 4.5h-9A4.5 4.5 0 0 1 3 16.5v-9A4.5 4.5 0 0 1 7.5 3z", circle(12, 12, 4), "M17.3 6.7v.1"],
+  tiktok: ["M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5", "M14 3c.4 2.6 2.2 4.3 5 4.5"],
+  youtube: ["M3.5 7.8c.2-1.5 1.3-2.5 2.8-2.6C8 5 10 5 12 5s4 0 5.7.2c1.5.1 2.6 1.1 2.8 2.6.2 1.4.2 2.8.2 4.2s0 2.8-.2 4.2c-.2 1.5-1.3 2.5-2.8 2.6-1.7.2-3.7.2-5.7.2s-4 0-5.7-.2c-1.5-.1-2.6-1.1-2.8-2.6C3.3 14.8 3.3 13.4 3.3 12s0-2.8.2-4.2z", "M10 9.2v5.6l4.8-2.8z"],
+  x: ["M4 4l16 16", "M20 4L4 20"],
 };
 
 export function Icon({

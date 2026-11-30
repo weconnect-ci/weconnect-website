@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import { expect, test, type TestInfo } from "@playwright/test";
 import { acceptedChanges } from "./accepted-changes";
 import { visualPages } from "./pages";
@@ -12,8 +13,11 @@ import { headSnapshot, prepareForCapture, settle, textSnapshot } from "./stabili
  *   `WC_PARITY_PHOTOS=strict`.
  * Plus the visible text of the page and, once per page, its metadata. Metadata, sitemap and
  * robots are compared with the reference after the changes declared in `accepted-changes.ts`.
+ * The elements added since the switch (`additions.css`) are hidden before the captures.
  */
 const strictPhotos = process.env.WC_PARITY_PHOTOS === "strict";
+
+const additions = path.join(__dirname, "additions.css");
 
 /** Reference text file, with the declared changes applied. */
 function reference(testInfo: TestInfo, name: string) {
@@ -27,6 +31,7 @@ for (const visual of visualPages) {
     const response = await page.goto(visual.path);
     expect(response?.status()).toBe(visual.status ?? 200);
     await settle(page);
+    await page.addStyleTag({ path: additions });
 
     if (strictPhotos) {
       await expect(page).toHaveScreenshot(`${visual.name}--${width}.png`, { fullPage: true });

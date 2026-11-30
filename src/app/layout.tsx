@@ -102,7 +102,15 @@ export default async function RootLayout({
         <main id="contenu">
           <SiteLogosProvider value={logos}>{children}</SiteLogosProvider>
         </main>
-        <Footer footer={footer} header={header} contact={site.contact} tagline={site.identity.tagline} logos={logos} />
+        <Footer
+          footer={footer}
+          header={header}
+          contact={site.contact}
+          tagline={site.identity.tagline}
+          logos={logos}
+          social={site.social}
+          pages={site.footer_pages}
+        />
         <Cursor />
       </body>
     </html>

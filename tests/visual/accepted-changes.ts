@@ -5,7 +5,9 @@
  * - Images (§21, point 3; C7): photos are the backend variants, and `og:image` / `twitter:image`
  *   the JPEG `share` variant, with its dimensions. Image lines are compared without their URL and
  *   the dimension lines are ignored.
- * - 404 title (C6): « Page introuvable », from its `page_seo` row.
+ * - 404 title (C6): « Page introuvable », from its `page_seo` row. Since free pages (`/[slug]`,
+ *   §13 step 6), an unknown path reaches the 404 through `notFound()`: Next then prints the same
+ *   head tags in another order. The 404 tags are compared sorted.
  * - Sitemap (§7.1, §13 step 3): the entries, their order and their dates come from `GET /sitemap`
  *   (`<lastmod>`). The order has no meaning in a sitemap: the `<url>` blocks are compared sorted.
  */
@@ -23,7 +25,12 @@ const changes: Change[] = [
   },
   {
     files: /^404--meta\.txt$/,
-    apply: (text) => text.replace(/^title: .*$/m, "title: Page introuvable | We.Connect"),
+    apply: (text) =>
+      text
+        .replace(/^title: .*$/m, "title: Page introuvable | We.Connect")
+        .split("\n")
+        .sort()
+        .join("\n"),
   },
   {
     files: /^sitemap-xml\.txt$/,

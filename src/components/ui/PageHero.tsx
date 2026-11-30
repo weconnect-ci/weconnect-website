@@ -15,7 +15,7 @@ export function PageHero({
   scrollCue,
   compact = false,
 }: {
-  /** Kicker, title and accents, lead, background photo (under a brand-blue veil), buttons. */
+  /** Kicker, title and accents, lead, background photo (under a brand-blue veil), buttons. An empty kicker or lead is not rendered. */
   content: PageHeroContent;
   /** `layout.ui.scroll_cue` */
   scrollCue: string;
@@ -49,15 +49,17 @@ export function PageHero({
         className="container page-hero-inner"
         style={reduce ? undefined : { y, opacity }}
       >
-        <motion.span
-          className="kicker kicker-light"
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.8, ease: easeOut, delay: 0.1 }}
-        >
-          <span className="kicker-line" aria-hidden="true" />
-          {kicker}
-        </motion.span>
+        {kicker ? (
+          <motion.span
+            className="kicker kicker-light"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.8, ease: easeOut, delay: 0.1 }}
+          >
+            <span className="kicker-line" aria-hidden="true" />
+            {kicker}
+          </motion.span>
+        ) : null}
         <SplitText
           as="h1"
           text={title}
@@ -66,14 +68,16 @@ export function PageHero({
           accents={accents}
           className="page-hero-title"
         />
-        <motion.p
-          className="page-hero-lead"
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.9, ease: easeOut, delay: 0.7 }}
-        >
-          {lead}
-        </motion.p>
+        {lead ? (
+          <motion.p
+            className="page-hero-lead"
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, ease: easeOut, delay: 0.7 }}
+          >
+            {lead}
+          </motion.p>
+        ) : null}
         {buttons.length ? (
           <motion.div
             className="hero-actions"
