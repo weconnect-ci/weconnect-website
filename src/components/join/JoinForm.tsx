@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { easeOut } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
+import { fillTemplate } from "@/lib/format";
 import type { ContactSettings, JoinProfile, PageSections, Specialty } from "@/lib/types";
 
 type Status = "idle" | "sent";
@@ -60,16 +61,16 @@ export function JoinForm({
     setError(null);
     const data = new FormData(form);
     const profileLabel = profiles.find((p) => p.key === profile)?.title ?? profile;
-    const subject = `Rejoindre We.Connect — ${profileLabel}`;
-    const body = [
-      `Nom : ${data.get("name")}`,
-      `E-mail : ${data.get("email")}`,
-      `Téléphone : ${data.get("phone") || "—"}`,
-      `Profil : ${profileLabel}`,
-      `Branche : ${data.get("branch") || "—"}`,
-      "",
-      String(data.get("message") || ""),
-    ].join("\n");
+    const values = {
+      profile: profileLabel,
+      name: String(data.get("name") ?? ""),
+      email: String(data.get("email") ?? ""),
+      phone: String(data.get("phone") || "—"),
+      specialty: String(data.get("branch") || "—"),
+      message: String(data.get("message") ?? ""),
+    };
+    const subject = fillTemplate(content.mail_subject, values);
+    const body = fillTemplate(content.mail_body, values);
     window.location.href = `mailto:${contact.email ?? ""}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     setStatus("sent");
   };

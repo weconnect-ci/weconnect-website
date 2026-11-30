@@ -9,16 +9,14 @@ import { Icon } from "@/components/ui/Icon";
 import { PageHero } from "@/components/ui/PageHero";
 import { Photo } from "@/components/ui/Photo";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { getEvents, getPage, getSite } from "@/lib/content-source";
+import { getEvents, getPage, getSite } from "@/lib/api/queries";
 import { pageMetadata } from "@/lib/metadata";
 import { renderSections } from "@/lib/sections";
 import type { EventSummary, LayoutUi, PageSections } from "@/lib/types";
 
-/** Re-rendered hourly so events move from "À venir" to "Passés" on their own. */
-export const revalidate = 3600;
-
 export async function generateMetadata() {
-  return pageMetadata((await getPage("events")).seo, "/evenements");
+  const [site, page] = await Promise.all([getSite(), getPage("events")]);
+  return pageMetadata(page.seo, "/evenements", site);
 }
 
 /** Registration link of an event open to external sign-up (internal sign-up comes with F9). */
@@ -98,8 +96,8 @@ export default async function EventsPage() {
                 <FeaturedEvent event={featured} content={content} ui={ui} />
               ) : (
                 <EmptyState title={content.empty_title} text={content.empty_text}>
-                  <ButtonLink href={content.empty_button.href} variant="blue">
-                    {content.empty_button.label}
+                  <ButtonLink href={content.empty_button_href} variant="blue">
+                    {content.empty_button_label}
                   </ButtonLink>
                 </EmptyState>
               )}
@@ -140,12 +138,15 @@ export default async function EventsPage() {
               <Reveal className="section-foot" delay={0.1}>
                 <p>
                   {content.foot_text}{" "}
-                  <Link href={content.foot_link.href}>{content.foot_link.label}</Link>.
+                  <Link href={content.foot_link_href}>{content.foot_link_label}</Link>
+                  {content.foot_suffix}
                 </p>
               </Reveal>
             </div>
           </section>
         ),
+        // Latest galleries (§13 step 5): drawn with the galleries pages.
+        galleries: () => null,
         cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} />,
       })}
     </>

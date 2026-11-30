@@ -1,15 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree, Syne } from "next/font/google";
+import { connection } from "next/server";
 import { Cursor } from "@/components/layout/Cursor";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { ScrollProgress } from "@/components/layout/ScrollProgress";
 import { SiteLogosProvider } from "@/components/layout/SiteLogos";
 import { SmoothScroll } from "@/components/layout/SmoothScroll";
+import { getSite } from "@/lib/api/queries";
 import { siteConfig } from "@/lib/config";
-import { getSite } from "@/lib/content-source";
 import { jsonLd, organizationJsonLd } from "@/lib/json-ld";
-import { mediaSrc } from "@/lib/media";
+import { mediaSrc, shareImage } from "@/lib/media";
 import "./globals.css";
 
 const syne = Syne({
@@ -26,7 +27,7 @@ const figtree = Figtree({
 
 export async function generateMetadata(): Promise<Metadata> {
   const { identity, seo } = await getSite();
-  const og = identity.default_og_image;
+  const og = identity.default_og_image ? shareImage(identity.default_og_image) : null;
   return {
     metadataBase: new URL(siteConfig.url),
     title: {
@@ -50,13 +51,13 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: identity.site_name,
       title: seo.og_title,
       description: seo.og_description,
-      images: og ? [{ url: mediaSrc(og), width: og.width, height: og.height, alt: og.alt }] : undefined,
+      images: og ? [og] : undefined,
     },
     twitter: {
       card: "summary_large_image",
       title: seo.og_title,
       description: seo.twitter_description,
-      images: og ? [mediaSrc(og)] : undefined,
+      images: og ? [og.url] : undefined,
     },
     icons: {
       // The SVG icons of the code stay the fallback (ARCHITECTURE §13, step 13).
@@ -81,6 +82,9 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Rendered at request time (ADR-03): no API read during `next build`. Every read still goes
+  // through the tagged data cache, so a render only assembles cached data.
+  await connection();
   const site = await getSite();
   const { header, footer, ui } = site.layout;
   const logos = { logo: site.identity.logo, logo_on_dark: site.identity.logo_on_dark };

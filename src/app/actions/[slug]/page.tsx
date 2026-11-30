@@ -5,26 +5,21 @@ import { Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { PageHero } from "@/components/ui/PageHero";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { StoryBody } from "@/components/ui/StoryBody";
-import { getAchievement, getAchievements, getPage, getSite } from "@/lib/content-source";
-import { mediaSrc } from "@/lib/media";
+import { getAchievement, getAchievements, getPage, getSite } from "@/lib/api/queries";
+import { shareImage } from "@/lib/media";
 import { sectionContent } from "@/lib/sections";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export async function generateStaticParams() {
-  return (await getAchievements()).data.map((a) => ({ slug: a.slug }));
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const achievement = await getAchievement((await params).slug);
   if (!achievement) return {};
+  const image = achievement.seo.og_image ?? achievement.cover;
   return {
     title: achievement.seo.meta_title ?? achievement.title,
     description: achievement.seo.meta_description ?? achievement.excerpt,
     alternates: { canonical: `/actions/${achievement.slug}` },
-    ...(achievement.cover
-      ? { openGraph: { images: [mediaSrc(achievement.seo.og_image ?? achievement.cover)] } }
-      : {}),
+    ...(image ? { openGraph: { images: [shareImage(image)] } } : {}),
   };
 }
 

@@ -1,21 +1,13 @@
-import type { Media } from "./media";
+import type { components } from "@/lib/api/schema";
 
-/** `GET /galleries` and `GET /galleries/{slug}` (ARCHITECTURE §6.3). */
-export type GalleryItem = {
-  media: Media;
-  caption: string | null;
-};
+type Schemas = components["schemas"];
 
-export type GallerySummary = {
-  slug: string;
-  title: string;
-  description: string | null;
-  cover: Media | null;
-  taken_on: string | null;
-  items_count: number;
-  event: { slug: string; title: string } | null;
-};
+/** `GET /galleries` and `GET /galleries/{slug}` (ARCHITECTURE §6.3), from the OpenAPI schema. */
+export type GallerySummary = Schemas["GalleryResource"];
 
-export type GalleryDetail = GallerySummary & {
-  items: GalleryItem[];
-};
+export type GalleryDetail = Schemas["GalleryDetailResource"];
+
+export type GalleryItem = GalleryDetail["items"][number];
+
+/** `GET /free-pages/{slug}`: a free page (`/[slug]`), its content is sanitised HTML (§11.4). */
+export type FreePage = Schemas["FreePageResource"];

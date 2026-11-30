@@ -4,13 +4,14 @@ import { Marquee } from "@/components/motion/Marquee";
 import { CtaBanner } from "@/components/ui/CtaBanner";
 import { PageHero } from "@/components/ui/PageHero";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { getPage, getSite } from "@/lib/content-source";
+import { getPage, getSite } from "@/lib/api/queries";
 import { rank } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 import { renderSections } from "@/lib/sections";
 
 export async function generateMetadata() {
-  return pageMetadata((await getPage("community")).seo, "/communaute");
+  const [site, page] = await Promise.all([getSite(), getPage("community")]);
+  return pageMetadata(page.seo, "/communaute", site);
 }
 
 export default async function CommunityPage() {
@@ -53,6 +54,8 @@ export default async function CommunityPage() {
               flip={i % 2 === 1}
             />
           )),
+        // Board (consigne 13): section not drawn yet, hidden today.
+        board: () => null,
         cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} />,
       })}
     </>

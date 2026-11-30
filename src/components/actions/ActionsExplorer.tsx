@@ -6,14 +6,15 @@ import { useState } from "react";
 import { ActionCard } from "@/components/actions/ActionCard";
 import { easeOut } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
-import type { AchievementSummary, Category, LinkField } from "@/lib/types";
+import type { AchievementSummary, Category } from "@/lib/types";
 
 export type ActionsExplorerLabels = {
   filter_all_label: string;
   filter_group_label: string;
   next_title: string;
   next_text: string;
-  next_link: LinkField;
+  next_link_label: string;
+  next_link_href: string;
 };
 
 /** Filterable grid of actions with animated re-layout. Filters appear from two categories. */
@@ -78,14 +79,14 @@ export function ActionsExplorer({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: easeOut, delay: 0.1 }}
           >
-            <Link href={labels.next_link.href} className="action-next">
+            <Link href={labels.next_link_href} className="action-next">
               <span className="action-next-icon" aria-hidden="true">
                 <Icon name="plus" className="icon-lg" strokeWidth={1.6} />
               </span>
               <h3>{labels.next_title}</h3>
               <p>{labels.next_text}</p>
               <span className="text-link">
-                {labels.next_link.label}
+                {labels.next_link_label}
                 <Icon name="arrowUpRight" className="text-link-icon" strokeWidth={2.2} />
               </span>
             </Link>

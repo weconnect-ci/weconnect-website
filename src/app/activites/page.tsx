@@ -5,12 +5,13 @@ import { CtaBanner } from "@/components/ui/CtaBanner";
 import { Icon } from "@/components/ui/Icon";
 import { PageHero } from "@/components/ui/PageHero";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { getPage, getSite } from "@/lib/content-source";
+import { getPage, getSite } from "@/lib/api/queries";
 import { pageMetadata } from "@/lib/metadata";
 import { renderSections } from "@/lib/sections";
 
 export async function generateMetadata() {
-  return pageMetadata((await getPage("activities")).seo, "/activites");
+  const [site, page] = await Promise.all([getSite(), getPage("activities")]);
+  return pageMetadata(page.seo, "/activites", site);
 }
 
 export default async function ActivitiesPage() {
@@ -45,13 +46,15 @@ export default async function ActivitiesPage() {
                   <h3>{content.card_title}</h3>
                   <p>{content.card_text}</p>
                 </div>
-                <ButtonLink href={content.button.href} variant="blue">
-                  {content.button.label}
+                <ButtonLink href={content.button_href} variant="blue">
+                  {content.button_label}
                 </ButtonLink>
               </Reveal>
             </div>
           </section>
         ),
+        // Partners (consigne 13): section not drawn yet, hidden on this page today.
+        partners: () => null,
         cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} />,
       })}
     </>

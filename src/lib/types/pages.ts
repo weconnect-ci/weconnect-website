@@ -1,25 +1,31 @@
 import type { AchievementSummary } from "./achievements";
 import type {
   Activity,
+  BoardMember,
+  Cohort,
   Faq,
   JoinProfile,
   MarqueeItem,
   MentorshipStep,
   MissionItem,
+  Partner,
   Specialty,
   StoryStep,
+  Testimonial,
   ValueItem,
 } from "./collections";
 import type { EventSummary } from "./events";
+import type { GallerySummary } from "./galleries";
 import type { Media } from "./media";
 
 /**
  * `GET /pages/{page}` (ARCHITECTURE §6.3): SEO, visible sections in their order, embedded
- * collections and relations. Section contents follow annexe A field by field; the API fills
- * every missing field with the registry default, so all fields are present.
+ * collections and relations. Section contents follow the registry field by field (annexe A);
+ * the API fills every missing field with the registry default, so all fields are present.
+ * `{ label, href }` pairs are flattened (`button_label`, `button_href`), as in the registry.
  */
 
-/** `link` field or `{ label, href }` button. */
+/** `{ label, href }` item of a `buttons` list. */
 export type LinkField = { label: string; href: string };
 
 /** The registry `heading` group: kicker + title + title_accents + lead. */
@@ -53,6 +59,11 @@ export type CtaContent = {
 /** Visibility only: the items come from a collection. */
 export type EmptyContent = Record<string, never>;
 
+/** Sections that can move between pages (Bureau, Partenaires, Témoignages). */
+export type BoardContent = HeadingFields & { linkedin_label: string };
+export type PartnersContent = HeadingFields & { link_label: string };
+export type TestimonialsContent = HeadingFields;
+
 export type PageSeo = {
   meta_title: string | null;
   meta_description: string | null;
@@ -73,12 +84,13 @@ export type PageSections = {
       text: string;
       text_accents: string[];
       foot_text: string;
-      button: LinkField;
+      button_label: string;
+      button_href: string;
     };
     mosaic: {
       /** Exactly three. */
       items: { image: Media; tag: string }[];
-      /** Registry gap: accessible name of the section. */
+      /** Accessible name of the section. */
       label: string;
     };
     specialties: HeadingFields;
@@ -91,6 +103,9 @@ export type PageSections = {
       events_button_label: string;
       achievements_button_label: string;
     };
+    testimonials: TestimonialsContent;
+    partners: PartnersContent;
+    board: BoardContent;
     cta: CtaContent;
   };
   about: {
@@ -108,6 +123,7 @@ export type PageSections = {
     vision: { kicker: string; text: string; text_accents: string[] };
     mission: HeadingNoAccents;
     values: HeadingNoLead;
+    board: BoardContent;
     cta: CtaContent;
   };
   community: {
@@ -115,12 +131,19 @@ export type PageSections = {
     constellation: HeadingFields & { idle_title: string; idle_text: string };
     marquee: EmptyContent;
     specialties: { kicker_prefix: string; focus_title: string };
+    board: BoardContent;
     cta: CtaContent;
   };
   activities: {
     hero: PageHeroContent;
     list: HeadingNoLead;
-    agenda: HeadingNoAccents & { card_title: string; card_text: string; button: LinkField };
+    agenda: HeadingNoAccents & {
+      card_title: string;
+      card_text: string;
+      button_label: string;
+      button_href: string;
+    };
+    partners: PartnersContent;
     cta: CtaContent;
   };
   events: {
@@ -130,14 +153,19 @@ export type PageSections = {
       details_label: string;
       empty_title: string;
       empty_text: string;
-      empty_button: LinkField;
+      empty_button_label: string;
+      empty_button_href: string;
     };
     past: HeadingFields & {
       empty_title: string;
       empty_text: string;
       foot_text: string;
-      foot_link: LinkField;
+      foot_link_label: string;
+      foot_link_href: string;
+      /** Punctuation after the link (« . »). */
+      foot_suffix: string;
     };
+    galleries: HeadingFields & { button_label: string; button_href: string };
     cta: CtaContent;
   };
   event_detail: {
@@ -153,7 +181,12 @@ export type PageSections = {
       others_title: string;
       cancelled_notice: string;
       galleries_title: string;
+      format_in_person: string;
+      format_online: string;
+      format_hybrid: string;
     };
+    /** Registration form of F9 (§13 step 9): not rendered yet. */
+    registration: Record<string, string>;
   };
   achievements: {
     hero: PageHeroContent;
@@ -162,7 +195,8 @@ export type PageSections = {
       filter_group_label: string;
       next_title: string;
       next_text: string;
-      next_link: LinkField;
+      next_link_label: string;
+      next_link_href: string;
     };
     cta: CtaContent;
   };
@@ -183,10 +217,7 @@ export type PageSections = {
     form: HeadingNoLead & {
       step1_label: string;
       step2_label: string;
-      /**
-       * Registry gap, transitional: today's single « Nom complet » field. It disappears when the
-       * form is split into first and last name (F6, §13 step 8).
-       */
+      /** Today's single « Nom complet » field, until the form is split in F6 (§13 step 8). */
       name_label: string;
       first_name_label: string;
       last_name_label: string;
@@ -201,9 +232,12 @@ export type PageSections = {
       note: string;
       error_text: string;
       success_title: string;
-      /** Today `{email}` and `{phone}` become links to the contact settings (until F6). */
+      /** `{email}` and `{phone}` become links to the contact settings (until F6). */
       success_text: string;
       success_again_label: string;
+      /** Pre-filled message of the mail app (until F6): `{profile}`, `{name}`, `{email}`… */
+      mail_subject: string;
+      mail_body: string;
     };
     contact: Pick<HeadingFields, "kicker" | "title"> & {
       call_label: string;
@@ -211,6 +245,18 @@ export type PageSections = {
       find_label: string;
     };
     faq: HeadingNoAccents;
+  };
+  galleries: {
+    hero: PageHeroContent;
+    list: {
+      empty_title: string;
+      empty_text: string;
+      /** `{n}` is replaced by the number of photos. */
+      items_count_label: string;
+      items_count_one: string;
+      event_link_label: string;
+    };
+    detail: { back_label: string };
   };
   not_found: {
     hero: PageHeroContent;
@@ -221,9 +267,12 @@ export type PageKey = keyof PageSections;
 
 export type SectionKey<K extends PageKey> = keyof PageSections[K] & string;
 
-/** One entry of `sections[]`: `{ id, key, content }`, rendered in this order. */
+/**
+ * One entry of `sections[]`: `{ id, key, content }`, rendered in this order. `id` is the
+ * `page_sections` row, `null` while the section only has its registry defaults.
+ */
 export type PageSection<K extends PageKey> = {
-  [S in SectionKey<K>]: { id: number; key: S; content: PageSections[K][S] };
+  [S in SectionKey<K>]: { id: number | null; key: S; content: PageSections[K][S] };
 }[SectionKey<K>];
 
 export type PageCollections = {
@@ -232,24 +281,40 @@ export type PageCollections = {
     specialties: Specialty[];
     activities: Activity[];
     mentorship_steps: MentorshipStep[];
+    testimonials: Testimonial[];
+    partners: Partner[];
   };
   about: { story_steps: StoryStep[]; mission_items: MissionItem[]; values: ValueItem[] };
   community: { specialties: Specialty[] };
-  activities: { activities: Activity[] };
+  activities: { activities: Activity[]; partners?: Partner[] };
   events: Record<string, never>;
-  event_detail: Record<string, never>;
+  event_detail: { faqs: Faq[] };
   achievements: Record<string, never>;
   achievement_detail: Record<string, never>;
-  join: { join_profiles: JoinProfile[]; faqs: Faq[]; specialties: Specialty[] };
+  join: { join_profiles: JoinProfile[]; faqs: Faq[]; specialties: Specialty[]; cohorts: Cohort[] };
+  galleries: Record<string, never>;
   not_found: Record<string, never>;
 };
+
+type NoRelations = Record<string, never>;
 
 export type PageRelations = {
   home: {
     highlight_event: EventSummary | null;
     highlight_achievement: AchievementSummary | null;
+    board?: BoardMember[];
   };
-} & { [K in Exclude<PageKey, "home">]: Record<string, never> };
+  about: { board?: BoardMember[] };
+  community: { board?: BoardMember[] };
+  activities: NoRelations;
+  events: { latest_galleries?: GallerySummary[] };
+  event_detail: NoRelations;
+  achievements: NoRelations;
+  achievement_detail: NoRelations;
+  join: NoRelations;
+  galleries: NoRelations;
+  not_found: NoRelations;
+};
 
 export type PageData<K extends PageKey> = {
   key: K;

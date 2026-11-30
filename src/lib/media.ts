@@ -7,8 +7,8 @@ import type { Media, MediaVariant } from "@/lib/types";
  * - A media served by the backend has WebP variants on WC_MEDIA_ORIGIN (`thumb` 480, `medium`
  *   1080, `large` 1920, never upscaled). Its `loader` picks the smallest variant that covers the
  *   requested width: Next's optimizer is not used for it (no CPU, no `sharp` in the container).
- * - A media of the static adapter (`content-source.ts`) points to the bundled photos: it keeps
- *   Next's default optimizer, so the pages stay pixel-identical until the switch to the API (F4).
+ * - A media whose URLs are not absolute (none since the switch to the API) keeps Next's default
+ *   optimizer.
  * - The focal point becomes `object-position`; `placeholder="blur"` uses `media.placeholder`.
  * - A low-resolution media (`is_low_res`) is never shown full screen: see `fullscreenImageProps`.
  */
@@ -65,9 +65,21 @@ export function mediaImageProps(media: Media, { blur = true }: { blur?: boolean 
   };
 }
 
-/** Absolute URL of a variant wide enough for `width` (metadata, JSON-LD, Open Graph). */
+/** Absolute URL of a variant wide enough for `width` (JSON-LD). */
 export function mediaUrl(media: Media, width = 1200) {
   return isRemoteMedia(media) ? pickVariant(media, width).url : mediaSrc(media);
+}
+
+/**
+ * Image for `og:image` and `twitter:image` (C7): the JPEG `share` variant, which every social
+ * network reads, or the widest WebP variant while `share` is not produced yet.
+ */
+export function shareImage(media: Media) {
+  if (media.share) {
+    return { url: media.share.url, width: media.share.width, height: media.share.height, alt: media.alt };
+  }
+  const { url, width } = media.variants.large;
+  return { url, width, height: Math.round((width * media.height) / media.width), alt: media.alt };
 }
 
 /**

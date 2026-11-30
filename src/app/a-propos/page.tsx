@@ -7,13 +7,14 @@ import { Icon } from "@/components/ui/Icon";
 import { PageHero } from "@/components/ui/PageHero";
 import { Photo } from "@/components/ui/Photo";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { getPage, getSite } from "@/lib/content-source";
+import { getPage, getSite } from "@/lib/api/queries";
 import { rank } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 import { renderSections } from "@/lib/sections";
 
 export async function generateMetadata() {
-  return pageMetadata((await getPage("about")).seo, "/a-propos");
+  const [site, page] = await Promise.all([getSite(), getPage("about")]);
+  return pageMetadata(page.seo, "/a-propos", site);
 }
 
 export default async function AboutPage() {
@@ -109,6 +110,8 @@ export default async function AboutPage() {
             </div>
           </section>
         ),
+        // Board (consigne 13): section not drawn yet, its list is empty today.
+        board: () => null,
         cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} />,
       })}
     </>

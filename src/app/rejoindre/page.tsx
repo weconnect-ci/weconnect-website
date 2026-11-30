@@ -4,12 +4,13 @@ import { Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import { PageHero } from "@/components/ui/PageHero";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { getPage, getSite } from "@/lib/content-source";
+import { getPage, getSite } from "@/lib/api/queries";
 import { pageMetadata } from "@/lib/metadata";
 import { renderSections } from "@/lib/sections";
 
 export async function generateMetadata() {
-  return pageMetadata((await getPage("join")).seo, "/rejoindre");
+  const [site, page] = await Promise.all([getSite(), getPage("join")]);
+  return pageMetadata(page.seo, "/rejoindre", site);
 }
 
 type ContactItem = { icon: "phone" | "mail" | "pin"; label: string; value: string; href: string | null };

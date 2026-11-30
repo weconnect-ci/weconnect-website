@@ -1,18 +1,17 @@
 /**
- * Content reads of ARCHITECTURE §6.3, with the same names and return types as the temporary
- * `src/lib/content-source.ts`. F4 switches the pages from content-source to this module; until
- * then nothing imports it (the site keeps its static content, parity 23/23).
+ * Content reads of ARCHITECTURE §6.3, called by the pages and the layout at request time
+ * (ADR-03: never during `next build`). Each read goes through the typed client of `server.ts`
+ * (`openapi-fetch` on the OpenAPI schema) with the cache tags of §7.2: Laravel invalidates them
+ * after a publication, and `wc:all` is added to every read.
  *
- * The OpenAPI schema has no paths yet (F1): these reads use `apiGet` with the hand-written types of
- * `src/lib/types`, which already follow the API field names. They move to `serverClient().GET(...)`
- * once the backend exports the paths (F3).
+ * Site settings, sections and collections are free maps in the OpenAPI schema: their precise
+ * types come from the registry, written in `src/lib/types`.
  */
 import "server-only";
 import { PAGE_TAGS } from "@/lib/edit/registry.gen";
 import type {
   AchievementDetail,
   AchievementList,
-  AchievementSummary,
   Category,
   EventDetail,
   EventSummary,
@@ -20,14 +19,23 @@ import type {
   PageKey,
   SiteData,
 } from "@/lib/types";
-import { ApiRequestError, apiGet } from "./server";
+import { ApiRequestError, serverClient, type ApiError } from "./server";
 
-type Envelope<T, M = Record<string, unknown>> = { data: T; meta?: M };
 type Pagination = { page: number; per_page: number; total: number; last_page: number };
 
-/** Tags of a page from the registry (§7.2); `page:{page}` while the page is not in the registry yet. */
+/** Result of an `openapi-fetch` call. */
+type Fetched<T> = { data?: T; error?: unknown; response: Response };
+
+/** Tags of a page from the registry (§7.2), `page:{page}` for a key missing from it. */
 function pageTags(page: string): readonly string[] {
   return (PAGE_TAGS as Partial<Record<string, readonly string[]>>)[page] ?? [`page:${page}`];
+}
+
+/** The body of a successful response, or an `ApiRequestError` with the `ApiError` body. */
+function bodyOf<T>({ data, error, response }: Fetched<T>, path: string): T {
+  if (response.ok && data !== undefined) return data;
+  const body = error && typeof error === "object" && "code" in error ? (error as ApiError) : null;
+  throw new ApiRequestError(response.status, body, path);
 }
 
 /** A 404 becomes `null` (unpublished or unknown slug); any other error is thrown. */
@@ -42,61 +50,73 @@ async function orNull<T>(read: Promise<T>): Promise<T | null> {
 
 /** `GET /site` */
 export async function getSite(): Promise<SiteData> {
-  const { data } = await apiGet<Envelope<SiteData, { registry_hash?: string }>>("/site", { tags: ["site"] });
-  return data;
+  const client = await serverClient({ tags: ["site"] });
+  const { data } = bodyOf(await client.GET("/site"), "/site");
+  return data as unknown as SiteData;
 }
 
 /** `GET /pages/{page}` */
 export async function getPage<K extends PageKey>(page: K): Promise<PageData<K>> {
-  const { data } = await apiGet<Envelope<Omit<PageData<K>, "key">>>(`/pages/${encodeURIComponent(page)}`, {
-    tags: pageTags(page),
-  });
-  return { key: page, ...data };
+  const client = await serverClient({ tags: pageTags(page) });
+  const { data } = bodyOf(await client.GET("/pages/{page}", { params: { path: { page } } }), `/pages/${page}`);
+  return { ...(data as unknown as Omit<PageData<K>, "key">), key: page };
 }
 
 /** `GET /events?scope=`, every page (48 per page at most). */
 export async function getEvents({ scope }: { scope: "upcoming" | "past" | "all" }): Promise<EventSummary[]> {
+  const client = await serverClient({ tags: ["events"] });
   const events: EventSummary[] = [];
   for (let page = 1; ; page++) {
-    const { data, meta } = await apiGet<Envelope<EventSummary[], { pagination?: Pagination }>>(
-      `/events?scope=${scope}&per_page=48&page=${page}`,
-      { tags: ["events"] },
+    const { data, meta } = bodyOf(
+      await client.GET("/events", { params: { query: { scope, per_page: 48, page } } }),
+      "/events",
     );
     events.push(...data);
-    if (!meta?.pagination || page >= meta.pagination.last_page) return events;
+    const pagination = (meta as { pagination?: Pagination } | undefined)?.pagination;
+    if (!pagination || page >= pagination.last_page) return events;
   }
 }
 
 /** `GET /events/{slug}` */
 export async function getEvent(slug: string): Promise<EventDetail | null> {
+  const client = await serverClient({ tags: ["events", `event:${slug}`] });
   const response = await orNull(
-    apiGet<Envelope<EventDetail>>(`/events/${encodeURIComponent(slug)}`, { tags: ["events", `event:${slug}`] }),
+    client.GET("/events/{slug}", { params: { path: { slug } } }).then((r) => bodyOf(r, `/events/${slug}`)),
   );
   return response?.data ?? null;
 }
 
 /** `GET /achievements`, most recent first, with `meta.categories`. */
 export async function getAchievements(): Promise<AchievementList> {
-  const { data, meta } = await apiGet<Envelope<AchievementSummary[], { categories?: Category[] }>>("/achievements", {
-    tags: ["achievements"],
-  });
-  return { data, categories: meta?.categories ?? [] };
+  const client = await serverClient({ tags: ["achievements"] });
+  const data: AchievementList["data"] = [];
+  let categories: Category[] = [];
+  for (let page = 1; ; page++) {
+    const body = bodyOf(
+      await client.GET("/achievements", { params: { query: { per_page: 48, page } } }),
+      "/achievements",
+    );
+    data.push(...body.data);
+    // The OpenAPI schema types `meta.categories` as a string; the API serves `{ name, slug }[]`.
+    const meta = body.meta as unknown as { categories?: Category[]; pagination?: Pagination };
+    if (page === 1) categories = meta.categories ?? [];
+    if (!meta.pagination || page >= meta.pagination.last_page) return { data, categories };
+  }
 }
 
 /** `GET /achievements/{slug}` */
 export async function getAchievement(slug: string): Promise<AchievementDetail | null> {
+  const client = await serverClient({ tags: ["achievements", `achievement:${slug}`] });
   const response = await orNull(
-    apiGet<Envelope<AchievementDetail>>(`/achievements/${encodeURIComponent(slug)}`, {
-      tags: ["achievements", `achievement:${slug}`],
-    }),
+    client
+      .GET("/achievements/{slug}", { params: { path: { slug } } })
+      .then((r) => bodyOf(r, `/achievements/${slug}`)),
   );
   return response?.data ?? null;
 }
 
 /** `GET /sitemap` */
 export async function getSitemap(): Promise<{ path: string; updated_at: string | null }[]> {
-  const { data } = await apiGet<Envelope<{ path: string; updated_at: string | null }[]>>("/sitemap", {
-    tags: ["sitemap"],
-  });
-  return data;
+  const client = await serverClient({ tags: ["sitemap"] });
+  return bodyOf(await client.GET("/sitemap"), "/sitemap").data;
 }

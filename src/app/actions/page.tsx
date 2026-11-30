@@ -2,12 +2,13 @@ import { ActionsExplorer } from "@/components/actions/ActionsExplorer";
 import { CtaBanner } from "@/components/ui/CtaBanner";
 import { PageHero } from "@/components/ui/PageHero";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { getAchievements, getPage, getSite } from "@/lib/content-source";
+import { getAchievements, getPage, getSite } from "@/lib/api/queries";
 import { pageMetadata } from "@/lib/metadata";
 import { renderSections } from "@/lib/sections";
 
 export async function generateMetadata() {
-  return pageMetadata((await getPage("achievements")).seo, "/actions");
+  const [site, page] = await Promise.all([getSite(), getPage("achievements")]);
+  return pageMetadata(page.seo, "/actions", site);
 }
 
 export default async function ActionsPage() {

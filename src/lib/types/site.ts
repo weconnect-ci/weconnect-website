@@ -2,8 +2,8 @@ import type { Media } from "./media";
 
 /**
  * `GET /site` (ARCHITECTURE §6.3): front settings and the `layout.*` sections of annexe A.0.
- * Fields marked « registry gap » are shown on screen but missing from annexe A: they are
- * proposed to Backend (design report, wave 1) and must not be hard-coded in a component.
+ * The OpenAPI schema describes these objects as free maps: their fields come from the registry
+ * (`settings` groups and `layout` sections), mirrored here with the API names.
  */
 export type IdentitySettings = {
   site_name: string;
@@ -24,6 +24,10 @@ export type ContactSettings = {
   city: string | null;
   address: string | null;
   whatsapp: string | null;
+  /** Organization JSON-LD (`PostalAddress`, `areaServed`). */
+  address_locality: string | null;
+  address_country: string | null;
+  area_served: string | null;
 };
 
 export type SocialSettings = {
@@ -42,10 +46,12 @@ export type SeoSettings = {
   keywords: string[];
   og_title: string;
   og_description: string;
-  /** Registry gap: the Twitter card has its own description today. */
   twitter_description: string;
   google_site_verification: string | null;
   analytics_id: string | null;
+  /** Organization JSON-LD. */
+  organization_alternate_names: string[];
+  organization_knows_about: string[];
 };
 
 export type LegalSettings = {
@@ -66,11 +72,11 @@ export type LayoutHeader = {
   cta_label: string;
   menu_open_label: string;
   menu_close_label: string;
-  /** Registry gap: accessible name of the logo link. */
+  /** Accessible name of the logo link. */
   brand_label: string;
-  /** Registry gap: accessible name of the desktop navigation. */
+  /** Accessible name of the desktop navigation. */
   nav_label: string;
-  /** Registry gap: accessible name of the mobile navigation. */
+  /** Accessible name of the mobile navigation. */
   mobile_nav_label: string;
 };
 
@@ -81,6 +87,7 @@ export type LayoutFooter = {
   members_title: string;
   dues_link_label: string;
   verify_link_label: string;
+  galleries_link_label: string;
   /** `{year}` is replaced by the current year. */
   copyright: string;
   show_tagline: boolean;
@@ -106,11 +113,30 @@ export type LayoutUi = {
   cancelled_badge: string;
   /** `{n}` is replaced by the number of places left. */
   places_left: string;
-  /** Registry gap: lightbox buttons (screen readers). */
+  places_left_one: string;
+  privacy_link_label: string;
+  ticketing_terms_link_label: string;
+  /** Lightbox buttons (screen readers). */
   lightbox_close: string;
   lightbox_previous: string;
   lightbox_next: string;
 };
+
+/** Messages of the public forms, one per error `code` (§21, point 11). */
+export type LayoutErrors = Record<
+  | "validation_failed"
+  | "too_many_requests"
+  | "payment_provider_unavailable"
+  | "payments_disabled"
+  | "registration_closed"
+  | "sold_out"
+  | "ticket_unavailable"
+  | "already_registered"
+  | "ineligible"
+  | "retry_not_allowed"
+  | "due_not_payable",
+  string
+>;
 
 export type FooterPage = { slug: string; title: string };
 
@@ -124,6 +150,7 @@ export type SiteData = {
     header: LayoutHeader;
     footer: LayoutFooter;
     ui: LayoutUi;
+    errors: LayoutErrors;
   };
   /** Free pages flagged `show_in_footer`. */
   footer_pages: FooterPage[];

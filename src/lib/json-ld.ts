@@ -1,5 +1,5 @@
 import { siteConfig } from "@/lib/config";
-import { mediaSrc } from "@/lib/media";
+import { mediaSrc, shareImage } from "@/lib/media";
 import type { EventDetail, SiteData } from "@/lib/types";
 
 const absolute = (url: string) => (/^https?:\/\//.test(url) ? url : `${siteConfig.url}${url}`);
@@ -15,42 +15,34 @@ export function jsonLd(data: object) {
   } as const;
 }
 
-/**
- * Organization data, built from the settings (annexe B: no table).
- * The alternate names, the area and the topics are not settings yet: kept here as in wave 0.
- */
+/** Organization data, built from the settings `identity`, `contact` and `seo` (annexe B: no table). */
 export function organizationJsonLd(site: SiteData) {
-  const { identity, contact } = site;
+  const { identity, contact, seo } = site;
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: identity.site_name,
-    alternateName: ["WeConnect", "We Connect"],
+    alternateName: seo.organization_alternate_names.length ? seo.organization_alternate_names : undefined,
     url: siteConfig.url,
     logo: absolute(identity.logo ? mediaSrc(identity.logo) : "/icons/logo.svg"),
     description: identity.description,
     slogan: identity.tagline,
     email: contact.email ?? undefined,
     telephone: contact.phone_e164 ?? undefined,
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: "Abidjan",
-      addressCountry: "CI",
-    },
-    areaServed: {
-      "@type": "Country",
-      name: "Côte d'Ivoire",
-    },
-    knowsAbout: [
-      "Sécurité numérique",
-      "Développement fullstack",
-      "Data et intelligence artificielle",
-      "Lead tech",
-      "Mentorat",
-      "Networking",
-    ],
+    address:
+      contact.address_locality || contact.address_country
+        ? {
+            "@type": "PostalAddress",
+            addressLocality: contact.address_locality ?? undefined,
+            addressCountry: contact.address_country ?? undefined,
+          }
+        : undefined,
+    areaServed: contact.area_served ? { "@type": "Country", name: contact.area_served } : undefined,
+    knowsAbout: seo.organization_knows_about.length ? seo.organization_knows_about : undefined,
   };
 }
+
+const attendanceMode = { in_person: "Offline", online: "Online", hybrid: "Mixed" } as const;
 
 /** Event data, only for a dated event. */
 export function eventJsonLd(event: EventDetail, site: SiteData) {
@@ -63,13 +55,17 @@ export function eventJsonLd(event: EventDetail, site: SiteData) {
     description: event.excerpt,
     startDate: event.starts_at,
     ...(event.ends_at ? { endDate: event.ends_at } : {}),
-    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    eventAttendanceMode: `https://schema.org/${attendanceMode[event.format ?? "in_person"]}EventAttendanceMode`,
     location: {
       "@type": "Place",
-      name: place || site.contact.city || "Abidjan",
-      address: { "@type": "PostalAddress", addressLocality: "Abidjan", addressCountry: "CI" },
+      name: place || site.contact.city || site.identity.site_name,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: event.city ?? site.contact.address_locality ?? undefined,
+        addressCountry: site.contact.address_country ?? undefined,
+      },
     },
     organizer: { "@type": "Organization", name: site.identity.site_name, url: siteConfig.url },
-    ...(event.cover ? { image: absolute(mediaSrc(event.cover)) } : {}),
+    ...(event.cover ? { image: shareImage(event.cover).url } : {}),
   };
 }

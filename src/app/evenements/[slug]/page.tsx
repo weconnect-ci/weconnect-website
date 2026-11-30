@@ -6,27 +6,22 @@ import { Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { PageHero } from "@/components/ui/PageHero";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { StoryBody } from "@/components/ui/StoryBody";
-import { getEvent, getEvents, getPage, getSite } from "@/lib/content-source";
+import { getEvent, getEvents, getPage, getSite } from "@/lib/api/queries";
 import { eventJsonLd, jsonLd } from "@/lib/json-ld";
-import { mediaSrc } from "@/lib/media";
+import { shareImage } from "@/lib/media";
 import { sectionContent } from "@/lib/sections";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export const revalidate = 3600;
-
-export async function generateStaticParams() {
-  return (await getEvents({ scope: "all" })).map((e) => ({ slug: e.slug }));
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const event = await getEvent((await params).slug);
   if (!event) return {};
+  const image = event.seo.og_image ?? event.cover;
   return {
     title: event.seo.meta_title ?? event.title,
     description: event.seo.meta_description ?? event.excerpt,
     alternates: { canonical: `/evenements/${event.slug}` },
-    ...(event.cover ? { openGraph: { images: [mediaSrc(event.seo.og_image ?? event.cover)] } } : {}),
+    ...(image ? { openGraph: { images: [shareImage(image)] } } : {}),
   };
 }
 
@@ -49,6 +44,9 @@ export default async function EventPage({ params }: Props) {
   const register =
     upcoming && event.registration.mode === "external" ? event.registration.external_url : null;
   const status = upcoming ? labels.kicker_upcoming : labels.kicker_past;
+  const formatLabel = event.format
+    ? { in_person: labels.format_in_person, online: labels.format_online, hybrid: labels.format_hybrid }[event.format]
+    : (event.category?.name ?? null);
 
   return (
     <>
@@ -75,8 +73,8 @@ export default async function EventPage({ params }: Props) {
         meta={[
           { icon: "calendar", label: labels.meta_date, value: `${when.date}${when.time ? ` · ${when.time}` : ""}` },
           ...(place ? [{ icon: "pin" as const, label: labels.meta_place, value: place }] : []),
-          // Shows the category, as today: format labels (in person, online…) come with F7.
-          ...(event.category ? [{ icon: "spark" as const, label: labels.meta_format, value: event.category.name }] : []),
+          // The format label, or the category for an event without a format (the current events).
+          ...(formatLabel ? [{ icon: "spark" as const, label: labels.meta_format, value: formatLabel }] : []),
         ]}
         aside={upcoming && event.starts_at ? <Countdown startsAt={event.starts_at} labels={countdownLabels(ui)} /> : null}
       />

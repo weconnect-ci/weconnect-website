@@ -7,16 +7,14 @@ import { MentorshipFlow } from "@/components/home/MentorshipFlow";
 import { PhotoMosaic } from "@/components/home/PhotoMosaic";
 import { Marquee } from "@/components/motion/Marquee";
 import { CtaBanner } from "@/components/ui/CtaBanner";
-import { getPage, getSite } from "@/lib/content-source";
+import { getPage, getSite } from "@/lib/api/queries";
 import { pageMetadata } from "@/lib/metadata";
 import { renderSections } from "@/lib/sections";
 import type { Activity } from "@/lib/types";
 
-/** Re-rendered hourly so "À la une" follows the event calendar. */
-export const revalidate = 3600;
-
 export async function generateMetadata() {
-  return pageMetadata((await getPage("home")).seo, "/");
+  const [site, page] = await Promise.all([getSite(), getPage("home")]);
+  return pageMetadata(page.seo, "/", site);
 }
 
 /** Featured activities, in the order of the reference field. */
@@ -61,6 +59,10 @@ export default async function HomePage() {
             ui={ui}
           />
         ),
+        // Testimonials, partners and board (consigne 13): sections not drawn yet, empty today.
+        testimonials: () => null,
+        partners: () => null,
+        board: () => null,
         cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} />,
       })}
     </>

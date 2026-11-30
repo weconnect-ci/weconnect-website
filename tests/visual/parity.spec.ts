@@ -1,14 +1,25 @@
-import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { expect, test, type TestInfo } from "@playwright/test";
+import { acceptedChanges } from "./accepted-changes";
 import { visualPages } from "./pages";
 import { headSnapshot, prepareForCapture, settle, textSnapshot } from "./stabilize";
 
 /**
  * Two captures per page and width:
- * - `{page}--{width}.png`: strict, every pixel;
- * - `{page}--{width}--sans-photos.png`: photos masked, for a comparison that tolerates a change of
- *   image format (WebP in F4) while still checking everything around them.
- * Plus the visible text of the page and, once per page, its metadata.
+ * - `{page}--{width}--sans-photos.png`: photos masked, every other pixel compared;
+ * - `{page}--{width}.png`: every pixel. Since the switch to the API the photos are the WebP
+ *   variants of the backend (§21, point 3): this capture is only compared with
+ *   `WC_PARITY_PHOTOS=strict`.
+ * Plus the visible text of the page and, once per page, its metadata. Metadata, sitemap and
+ * robots are compared with the reference after the changes declared in `accepted-changes.ts`.
  */
+const strictPhotos = process.env.WC_PARITY_PHOTOS === "strict";
+
+/** Reference text file, with the declared changes applied. */
+function reference(testInfo: TestInfo, name: string) {
+  return acceptedChanges(name, readFileSync(testInfo.snapshotPath(name), "utf8"));
+}
+
 for (const visual of visualPages) {
   test(visual.name, async ({ page, request }, testInfo) => {
     const width = testInfo.project.name;
@@ -17,7 +28,9 @@ for (const visual of visualPages) {
     expect(response?.status()).toBe(visual.status ?? 200);
     await settle(page);
 
-    await expect(page).toHaveScreenshot(`${visual.name}--${width}.png`, { fullPage: true });
+    if (strictPhotos) {
+      await expect(page).toHaveScreenshot(`${visual.name}--${width}.png`, { fullPage: true });
+    }
     await expect(page).toHaveScreenshot(`${visual.name}--${width}--sans-photos.png`, {
       fullPage: true,
       mask: [page.locator("img")],
@@ -25,11 +38,13 @@ for (const visual of visualPages) {
     expect(await textSnapshot(page)).toMatchSnapshot(`${visual.name}--${width}--texte.txt`);
 
     if (width === "1280") {
-      expect(await headSnapshot(page)).toMatchSnapshot(`${visual.name}--meta.txt`);
+      const meta = `${visual.name}--meta.txt`;
+      expect(acceptedChanges(meta, await headSnapshot(page))).toBe(reference(testInfo, meta));
       if (visual.name === "accueil") {
         for (const file of ["sitemap.xml", "robots.txt"]) {
+          const name = `${file.replace(".", "-")}.txt`;
           const body = await (await request.get(`/${file}`)).text();
-          expect(body).toMatchSnapshot(`${file}.txt`);
+          expect(acceptedChanges(name, body)).toBe(reference(testInfo, name));
         }
       }
     }

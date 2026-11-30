@@ -20,8 +20,8 @@ export function Manifesto({ content }: { content: PageSections["home"]["manifest
         />
         <Reveal className="manifesto-foot" delay={0.1}>
           <p>{content.foot_text}</p>
-          <ButtonLink href={content.button.href} variant="outline">
-            {content.button.label}
+          <ButtonLink href={content.button_href} variant="outline">
+            {content.button_label}
           </ButtonLink>
         </Reveal>
       </div>
