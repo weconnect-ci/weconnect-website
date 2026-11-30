@@ -4,19 +4,19 @@ import { AnimatePresence, motion } from "motion/react";
 import { useId, useState } from "react";
 import { easeOut } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
-import { faq } from "@/lib/site";
+import type { Faq as FaqItem } from "@/lib/types";
 
-export function Faq() {
+export function Faq({ items }: { items: FaqItem[] }) {
   const [open, setOpen] = useState<number | null>(0);
   const baseId = useId();
 
   return (
     <ul className="faq">
-      {faq.map((item, i) => {
+      {items.map((item, i) => {
         const isOpen = open === i;
         const panelId = `${baseId}-panel-${i}`;
         return (
-          <li key={item.q} className={`faq-item${isOpen ? " is-open" : ""}`}>
+          <li key={item.id} className={`faq-item${isOpen ? " is-open" : ""}`}>
             <h3>
               <button
                 type="button"
@@ -24,7 +24,7 @@ export function Faq() {
                 aria-controls={panelId}
                 onClick={() => setOpen(isOpen ? null : i)}
               >
-                {item.q}
+                {item.question}
                 <span className="faq-toggle" aria-hidden="true">
                   <Icon name="plus" className="icon-sm" strokeWidth={2.4} />
                 </span>
@@ -40,7 +40,7 @@ export function Faq() {
                   exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: 0.45, ease: easeOut }}
                 >
-                  <p>{item.a}</p>
+                  <p>{item.answer}</p>
                 </motion.div>
               ) : null}
             </AnimatePresence>

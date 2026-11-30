@@ -1,23 +1,34 @@
 import Link from "next/link";
-import type { ActionItem } from "@/content/actions";
 import { Icon } from "@/components/ui/Icon";
 import { Photo } from "@/components/ui/Photo";
+import type { AchievementSummary } from "@/lib/types";
 
-export function ActionCard({ action }: { action: ActionItem }) {
+export function ActionCard({
+  achievement,
+  ctaLabel,
+}: {
+  achievement: AchievementSummary;
+  /** `layout.ui.achievement_card_cta` */
+  ctaLabel: string;
+}) {
   return (
-    <Link href={`/actions/${action.slug}`} className="action-card">
+    <Link href={`/actions/${achievement.slug}`} className="action-card">
       <div className="action-card-media">
-        <Photo name={action.cover} sizes="(min-width: 960px) 50vw, 100vw" parallax={0} decorative />
+        {achievement.cover ? (
+          <Photo media={achievement.cover} sizes="(min-width: 960px) 50vw, 100vw" parallax={0} decorative />
+        ) : null}
       </div>
       <div className="action-card-body">
         <div className="action-card-top">
-          <span className="tag">{action.category}</span>
-          {action.period ? <span className="action-card-period">{action.period}</span> : null}
+          <span className="tag">{achievement.category.name}</span>
+          {achievement.period_label ? (
+            <span className="action-card-period">{achievement.period_label}</span>
+          ) : null}
         </div>
-        <h3>{action.title}</h3>
-        <p>{action.excerpt}</p>
+        <h3>{achievement.title}</h3>
+        <p>{achievement.excerpt}</p>
         <span className="text-link">
-          Découvrir l’action
+          {ctaLabel}
           <Icon name="arrowUpRight" className="text-link-icon" strokeWidth={2.2} />
         </span>
       </div>

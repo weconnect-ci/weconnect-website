@@ -5,10 +5,10 @@ import { useRef } from "react";
 import { easeOut } from "@/components/motion/Reveal";
 import { SplitText } from "@/components/motion/SplitText";
 import { logoColors } from "@/components/ui/BrandMark";
-import { ButtonLink } from "@/components/ui/Button";
 import { NetworkCanvas } from "@/components/ui/NetworkCanvas";
-import { ScrollCue } from "@/components/ui/PageHero";
+import { HeroButtons, ScrollCue } from "@/components/ui/PageHero";
 import { PhotoBackdrop } from "@/components/ui/Photo";
+import type { PageSections } from "@/lib/types";
 
 const letters = Array.from("WE.CONNECT");
 const drawEase = [0.65, 0, 0.35, 1] as const;
@@ -55,7 +55,14 @@ function AnimatedMark() {
   );
 }
 
-export function HomeHero() {
+export function HomeHero({
+  content,
+  scrollCue,
+}: {
+  content: PageSections["home"]["hero"];
+  /** `layout.ui.scroll_cue` */
+  scrollCue: string;
+}) {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
@@ -72,7 +79,7 @@ export function HomeHero() {
         transition={{ duration: 2, ease: easeOut }}
       >
         <motion.div className="hero-media-inner" style={{ scale: reduce ? 1.05 : bgScale }}>
-          <PhotoBackdrop name="remiseEcharpes" priority />
+          <PhotoBackdrop media={content.image} priority />
         </motion.div>
       </motion.div>
       <div className="hero-veil" aria-hidden="true" />
@@ -103,10 +110,10 @@ export function HomeHero() {
         <SplitText
           as="h1"
           id="hero-title"
-          text="Le lien vivant entre les talents Wecode."
+          text={content.title}
           trigger="mount"
           delay={0.9}
-          accents={["vivant"]}
+          accents={content.title_accents}
           className="hero-title"
         />
 
@@ -116,14 +123,11 @@ export function HomeHero() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, ease: easeOut, delay: 1.4 }}
         >
-          <ButtonLink href="/rejoindre">Rejoindre la communauté</ButtonLink>
-          <ButtonLink href="/a-propos" variant="ghost" arrow={false}>
-            Notre histoire
-          </ButtonLink>
+          <HeroButtons buttons={content.buttons} />
         </motion.div>
       </motion.div>
 
-      <ScrollCue />
+      <ScrollCue label={scrollCue} />
     </section>
   );
 }

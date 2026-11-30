@@ -5,18 +5,19 @@ import { easeOut } from "@/components/motion/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Icon } from "@/components/ui/Icon";
+import type { PageSections } from "@/lib/types";
 
 /** "Wecode forme, We.Connect relie" — two cards joined by an animated link. */
-export function Positioning() {
+export function Positioning({ content }: { content: PageSections["about"]["positioning"] }) {
   return (
     <section className="section section-fog" aria-labelledby="positioning-title">
       <div className="container">
         <SectionHeading
           id="positioning-title"
-          kicker="Bien nous situer"
-          title="Wecode forme. We.Connect relie."
-          accents={["We.Connect"]}
-          lead="We.Connect n’est pas le programme de formation : c’est la communauté qui le prolonge. Fiers de nos origines, tournés vers la suite."
+          kicker={content.kicker}
+          title={content.title}
+          accents={content.title_accents}
+          lead={content.lead}
         />
 
         <div className="positioning">
@@ -28,9 +29,9 @@ export function Positioning() {
             transition={{ duration: 0.9, ease: easeOut }}
           >
             <Icon name="graduate" className="icon-lg" draw />
-            <span className="positioning-tag">L’origine</span>
-            <h3>Wecode</h3>
-            <p>Le programme de formation, organisé par modules et par branches.</p>
+            <span className="positioning-tag">{content.left_tag}</span>
+            <h3>{content.left_title}</h3>
+            <p>{content.left_text}</p>
           </motion.div>
 
           <div className="positioning-link" aria-hidden="true">
@@ -56,9 +57,9 @@ export function Positioning() {
             transition={{ duration: 0.9, ease: easeOut, delay: 0.15 }}
           >
             <BrandMark tone="light" className="positioning-mark" />
-            <span className="positioning-tag">La communauté</span>
-            <h3>We.Connect</h3>
-            <p>Le réseau alumni vivant : rencontres, mentorat, partage et opportunités.</p>
+            <span className="positioning-tag">{content.right_tag}</span>
+            <h3>{content.right_title}</h3>
+            <p>{content.right_text}</p>
           </motion.div>
         </div>
       </div>

@@ -1,24 +1,15 @@
 import type { ImageKey } from "@/lib/images";
+import type { IconName } from "@/lib/types";
 
 /**
- * Public URL used for canonical links, sitemap and social previews.
- * 1. NEXT_PUBLIC_SITE_URL (set it once the official domain is live, e.g. https://weconnect.ci)
- * 2. the production URL Vercel injects at build time
- * 3. local development
+ * STATIC CONTENT (wave 0). Read only by `src/lib/content-source.ts`, deleted in F4 once the
+ * seeders have copied it into the API (annexe B). The public URL lives in `src/lib/config.ts`.
  */
-function siteUrl() {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
-  return "http://localhost:3000";
-}
-
 export const siteConfig = {
   name: "We.Connect",
   tagline: "Connecter pour réussir",
   description:
     "We.Connect fédère les bénéficiaires des formations Wecode (sécurité numérique, fullstack, data/IA, lead tech) à Abidjan : événements, mentorat, masterclasses et partenariats.",
-  url: siteUrl(),
-  locale: "fr_CI",
   phone: "+2250161875957",
   phoneDisplay: "01 61 87 59 57",
   email: "contact@weconnect.ci",
@@ -34,22 +25,6 @@ export const navLinks = [
   { href: "/actions", label: "Actions" },
   { href: "/rejoindre", label: "Rejoindre" },
 ] as const;
-
-export type IconName =
-  | "shield"
-  | "code"
-  | "data"
-  | "compass"
-  | "calendar"
-  | "mentor"
-  | "spark"
-  | "book"
-  | "bridge"
-  | "chat"
-  | "link"
-  | "users"
-  | "door"
-  | "graduate";
 
 export const branches = [
   {
@@ -316,8 +291,6 @@ export const profiles = [
   text: string;
 }>;
 
-export type ProfileId = (typeof profiles)[number]["id"];
-
 export const faq = [
   {
     q: "We.Connect, c’est Wecode ?",
@@ -344,33 +317,3 @@ export const keyMessages = [
   "Lead tech",
   "Connecter pour réussir",
 ] as const;
-
-export const organizationJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: "We.Connect",
-  alternateName: ["WeConnect", "We Connect"],
-  url: siteConfig.url,
-  logo: `${siteConfig.url}/icons/logo.svg`,
-  description: siteConfig.description,
-  slogan: siteConfig.tagline,
-  email: siteConfig.email,
-  telephone: siteConfig.phone,
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Abidjan",
-    addressCountry: "CI",
-  },
-  areaServed: {
-    "@type": "Country",
-    name: "Côte d'Ivoire",
-  },
-  knowsAbout: [
-    "Sécurité numérique",
-    "Développement fullstack",
-    "Data et intelligence artificielle",
-    "Lead tech",
-    "Mentorat",
-    "Networking",
-  ],
-};

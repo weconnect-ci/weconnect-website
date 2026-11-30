@@ -86,24 +86,3 @@ export const pastEvents = () =>
     .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
 
 export const getEvent = (slug: string) => events.find((e) => e.slug === slug);
-
-const dateFormat = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-export const formatDate = (iso?: string) =>
-  iso ? dateFormat.format(new Date(`${iso}T00:00:00Z`)) : "Date à préciser";
-
-/** { day: "15", month: "nov." } for date badges. */
-export const dateParts = (iso?: string) => {
-  if (!iso) return null;
-  const d = new Date(`${iso}T00:00:00Z`);
-  return {
-    day: String(d.getUTCDate()).padStart(2, "0"),
-    month: new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" }).format(d),
-    year: String(d.getUTCFullYear()),
-  };
-};

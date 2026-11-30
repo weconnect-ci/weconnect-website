@@ -1,33 +1,28 @@
 "use client";
 
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { useRef, type ReactNode } from "react";
+import { useRef } from "react";
 import { easeOut } from "@/components/motion/Reveal";
 import { SplitText } from "@/components/motion/SplitText";
+import { ButtonLink } from "@/components/ui/Button";
 import { NetworkCanvas } from "@/components/ui/NetworkCanvas";
 import { PhotoBackdrop } from "@/components/ui/Photo";
-import type { ImageKey } from "@/lib/images";
+import type { LinkField, PageHeroContent } from "@/lib/types";
 
 /** Full-bleed blue opener shared by inner pages. */
 export function PageHero({
-  kicker,
-  title,
-  lead,
-  accents,
-  image,
+  content,
+  scrollCue,
   compact = false,
-  children,
 }: {
-  kicker: string;
-  title: string;
-  lead: string;
-  accents?: string[];
-  /** Background photo, shown under a brand-blue veil. */
-  image?: ImageKey;
+  /** Kicker, title and accents, lead, background photo (under a brand-blue veil), buttons. */
+  content: PageHeroContent;
+  /** `layout.ui.scroll_cue` */
+  scrollCue: string;
   /** Smaller title, for long detail-page titles. */
   compact?: boolean;
-  children?: ReactNode;
 }) {
+  const { kicker, title, title_accents: accents, lead, image, buttons } = content;
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({
@@ -41,7 +36,7 @@ export function PageHero({
   return (
     <section className={`page-hero${image ? " has-photo" : ""}${compact ? " is-compact" : ""}`} ref={ref}>
       <motion.div className="page-hero-bg" style={{ scale: reduce ? 1 : canvasScale }}>
-        {image ? <PhotoBackdrop name={image} priority /> : null}
+        {image ? <PhotoBackdrop media={image} priority /> : null}
       </motion.div>
       {image ? <div className="hero-veil" aria-hidden="true" /> : null}
       <NetworkCanvas
@@ -79,24 +74,39 @@ export function PageHero({
         >
           {lead}
         </motion.p>
-        {children ? (
+        {buttons.length ? (
           <motion.div
             className="hero-actions"
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease: easeOut, delay: 0.85 }}
           >
-            {children}
+            <HeroButtons buttons={buttons} />
           </motion.div>
         ) : null}
       </motion.div>
 
-      <ScrollCue />
+      <ScrollCue label={scrollCue} />
     </section>
   );
 }
 
-export function ScrollCue() {
+/** Hero buttons (at most two): the first is the orange call to action, the second a ghost link. */
+export function HeroButtons({ buttons }: { buttons: LinkField[] }) {
+  return buttons.slice(0, 2).map((button, i) =>
+    i === 0 ? (
+      <ButtonLink key={i} href={button.href}>
+        {button.label}
+      </ButtonLink>
+    ) : (
+      <ButtonLink key={i} href={button.href} variant="ghost" arrow={false}>
+        {button.label}
+      </ButtonLink>
+    ),
+  );
+}
+
+export function ScrollCue({ label }: { label: string }) {
   return (
     <motion.div
       className="scroll-cue"
@@ -105,7 +115,7 @@ export function ScrollCue() {
       animate={{ opacity: 1 }}
       transition={{ delay: 1.4, duration: 1 }}
     >
-      <span>Défiler</span>
+      <span>{label}</span>
       <span className="scroll-cue-line" />
     </motion.div>
   );

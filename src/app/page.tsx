@@ -7,23 +7,62 @@ import { MentorshipFlow } from "@/components/home/MentorshipFlow";
 import { PhotoMosaic } from "@/components/home/PhotoMosaic";
 import { Marquee } from "@/components/motion/Marquee";
 import { CtaBanner } from "@/components/ui/CtaBanner";
-import { keyMessages } from "@/lib/site";
+import { getPage, getSite } from "@/lib/content-source";
+import { pageMetadata } from "@/lib/metadata";
+import { renderSections } from "@/lib/sections";
+import type { Activity } from "@/lib/types";
 
 /** Re-rendered hourly so "À la une" follows the event calendar. */
 export const revalidate = 3600;
 
-export default function HomePage() {
+export async function generateMetadata() {
+  return pageMetadata((await getPage("home")).seo, "/");
+}
+
+/** Featured activities, in the order of the reference field. */
+const featuredActivities = (activities: Activity[], ids: number[]) =>
+  ids.flatMap((id) => activities.filter((a) => a.id === id));
+
+export default async function HomePage() {
+  const [site, page] = await Promise.all([getSite(), getPage("home")]);
+  const { ui } = site.layout;
+  const { collections, relations } = page;
+
   return (
     <>
-      <HomeHero />
-      <Marquee items={keyMessages} className="marquee-orange" />
-      <Manifesto />
-      <PhotoMosaic />
-      <BranchesScroller />
-      <ActivityStack />
-      <MentorshipFlow />
-      <Highlights />
-      <CtaBanner />
+      {renderSections(page.sections, {
+        hero: (content) => <HomeHero content={content} scrollCue={ui.scroll_cue} />,
+        marquee: () => (
+          <Marquee items={collections.marquee_items.map((item) => item.text)} className="marquee-orange" />
+        ),
+        manifesto: (content) => <Manifesto content={content} />,
+        mosaic: (content) => <PhotoMosaic content={content} />,
+        specialties: (content) => (
+          <BranchesScroller
+            content={content}
+            specialties={collections.specialties}
+            hint={ui.hscroll_hint}
+            linkLabel={ui.specialty_link}
+          />
+        ),
+        activities: (content) => (
+          <ActivityStack
+            content={content}
+            activities={featuredActivities(collections.activities, content.featured)}
+            linkLabel={ui.activity_link}
+          />
+        ),
+        mentorship: (content) => <MentorshipFlow content={content} steps={collections.mentorship_steps} />,
+        highlights: (content) => (
+          <Highlights
+            content={content}
+            event={relations.highlight_event}
+            achievement={relations.highlight_achievement}
+            ui={ui}
+          />
+        ),
+        cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} />,
+      })}
     </>
   );
 }

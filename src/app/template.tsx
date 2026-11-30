@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import { useEffect, type ReactNode } from "react";
+import { useSiteLogos } from "@/components/layout/SiteLogos";
 import { Logo } from "@/components/ui/BrandMark";
 
 let firstRender = true;
@@ -12,6 +13,7 @@ let firstRender = true;
  */
 export default function Template({ children }: { children: ReactNode }) {
   const animate = !firstRender;
+  const logos = useSiteLogos();
 
   useEffect(() => {
     firstRender = false;
@@ -33,7 +35,7 @@ export default function Template({ children }: { children: ReactNode }) {
             animate={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
           >
-            <Logo tone="light" />
+            <Logo tone="light" logos={logos} />
           </motion.span>
         </motion.div>
       ) : null}

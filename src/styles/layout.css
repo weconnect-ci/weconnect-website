@@ -497,3 +497,43 @@ html.menu-open {
   background: rgba(243, 146, 0, 0.14);
   border-color: rgba(243, 146, 0, 0.6);
 }
+
+/* ——— Uploaded logo (ADR-22) ———
+   Only rendered when the webmaster uploads a logo; the SVG logo above is untouched.
+   Both tones share one grid cell so a tone switch never moves the navigation. */
+.logo-art-stack {
+  display: inline-grid;
+  align-items: center;
+  justify-items: start;
+}
+
+.logo-art-stack > .logo-art {
+  grid-area: 1 / 1;
+}
+
+.logo-art.is-idle {
+  visibility: hidden;
+}
+
+.logo-art-svg {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.logo-art-image {
+  display: block;
+  width: auto;
+  height: var(--logo-h, 2.5rem);
+  max-width: 14rem;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.footer-logo {
+  --logo-h: 3.4rem;
+}
+
+.page-curtain-mark {
+  --logo-h: clamp(3.5rem, 8vw, 5.5rem);
+}

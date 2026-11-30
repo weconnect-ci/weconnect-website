@@ -1,19 +1,51 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { easeOut } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
-import { branches, profiles, siteConfig, type ProfileId } from "@/lib/site";
+import type { ContactSettings, JoinProfile, PageSections, Specialty } from "@/lib/types";
 
 type Status = "idle" | "sent";
+
+/** `{email}` and `{phone}` of the success text become links to the contact settings. */
+function withContactLinks(text: string, contact: ContactSettings): ReactNode[] {
+  return text.split(/(\{email\}|\{phone\})/).map((part, i) => {
+    if (part === "{email}" && contact.email) {
+      return (
+        <a key={i} href={`mailto:${contact.email}`}>
+          {contact.email}
+        </a>
+      );
+    }
+    if (part === "{phone}" && contact.phone_display) {
+      return (
+        <a key={i} href={`tel:${contact.phone_e164 ?? ""}`}>
+          {contact.phone_display}
+        </a>
+      );
+    }
+    return part;
+  });
+}
 
 /**
  * Membership request form. There is no backend yet: on submit it opens the
  * visitor's mail app with a pre-filled message to the community address.
+ * F6 (§13 step 8) sends it to `POST /membership-applications` instead.
  */
-export function JoinForm() {
-  const [profile, setProfile] = useState<ProfileId>("alumni");
+export function JoinForm({
+  content,
+  profiles,
+  specialties,
+  contact,
+}: {
+  content: PageSections["join"]["form"];
+  profiles: JoinProfile[];
+  specialties: Specialty[];
+  contact: ContactSettings;
+}) {
+  const [profile, setProfile] = useState(profiles[0]?.key ?? "");
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -21,13 +53,13 @@ export function JoinForm() {
     e.preventDefault();
     const form = e.currentTarget;
     if (!form.checkValidity()) {
-      setError("Merci de renseigner ton nom et une adresse e-mail valide.");
+      setError(content.error_text);
       form.reportValidity();
       return;
     }
     setError(null);
     const data = new FormData(form);
-    const profileLabel = profiles.find((p) => p.id === profile)?.title ?? profile;
+    const profileLabel = profiles.find((p) => p.key === profile)?.title ?? profile;
     const subject = `Rejoindre We.Connect — ${profileLabel}`;
     const body = [
       `Nom : ${data.get("name")}`,
@@ -38,7 +70,7 @@ export function JoinForm() {
       "",
       String(data.get("message") || ""),
     ].join("\n");
-    window.location.href = `mailto:${siteConfig.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = `mailto:${contact.email ?? ""}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     setStatus("sent");
   };
 
@@ -46,13 +78,13 @@ export function JoinForm() {
     <div className="join">
       <fieldset className="profiles">
         <legend className="join-step">
-          <span>01</span> Tu es…
+          <span>01</span> {content.step1_label}
         </legend>
         <div className="profiles-grid">
           {profiles.map((p, i) => (
             <motion.label
-              key={p.id}
-              className={`profile-card${profile === p.id ? " is-selected" : ""}`}
+              key={p.key}
+              className={`profile-card${profile === p.key ? " is-selected" : ""}`}
               initial={{ opacity: 0, y: 30 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -62,9 +94,9 @@ export function JoinForm() {
               <input
                 type="radio"
                 name="profile"
-                value={p.id}
-                checked={profile === p.id}
-                onChange={() => setProfile(p.id)}
+                value={p.key}
+                checked={profile === p.key}
+                onChange={() => setProfile(p.key)}
                 className="sr-only"
               />
               <Icon name={p.icon} className="icon-md" />
@@ -97,15 +129,10 @@ export function JoinForm() {
             >
               <Icon name="check" className="icon-md" strokeWidth={3} />
             </motion.span>
-            <h3>Ta messagerie s’est ouverte.</h3>
-            <p>
-              Il ne reste plus qu’à envoyer le message pré-rempli. Rien ne
-              s’est ouvert ? Écris-nous directement à{" "}
-              <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a> ou
-              appelle le <a href={`tel:${siteConfig.phone}`}>{siteConfig.phoneDisplay}</a>.
-            </p>
+            <h3>{content.success_title}</h3>
+            <p>{withContactLinks(content.success_text, contact)}</p>
             <button type="button" className="btn btn-outline" onClick={() => setStatus("idle")}>
-              <span className="btn-label">Modifier ma demande</span>
+              <span className="btn-label">{content.success_again_label}</span>
             </button>
           </motion.div>
         ) : (
@@ -121,28 +148,28 @@ export function JoinForm() {
             transition={{ duration: 0.7, ease: easeOut }}
           >
             <p className="join-step">
-              <span>02</span> Présente-toi
+              <span>02</span> {content.step2_label}
             </p>
             <div className="form-grid">
-              <Field name="name" label="Nom complet" required autoComplete="name" />
-              <Field name="email" label="E-mail" type="email" required autoComplete="email" />
-              <Field name="phone" label="Téléphone (facultatif)" type="tel" autoComplete="tel" />
+              <Field name="name" label={content.name_label} required autoComplete="name" />
+              <Field name="email" label={content.email_label} type="email" required autoComplete="email" />
+              <Field name="phone" label={content.phone_label} type="tel" autoComplete="tel" />
               <div className="field">
                 <select name="branch" id="branch" defaultValue="">
-                  <option value="">Aucune / non concerné·e</option>
-                  {branches.map((b) => (
+                  <option value="">{content.specialty_none_label}</option>
+                  {specialties.map((b) => (
                     <option key={b.slug} value={b.title}>
                       {b.title}
                     </option>
                   ))}
                 </select>
                 <label htmlFor="branch" className="is-fixed">
-                  Branche Wecode
+                  {content.specialty_label}
                 </label>
               </div>
               <div className="field field-full">
                 <textarea name="message" id="message" rows={4} placeholder=" " />
-                <label htmlFor="message">Ton message (facultatif)</label>
+                <label htmlFor="message">{content.message_label}</label>
               </div>
             </div>
             {error ? (
@@ -152,16 +179,13 @@ export function JoinForm() {
             ) : null}
             <div className="form-foot">
               <button type="submit" className="btn btn-blue">
-                <span className="btn-label">Envoyer ma demande</span>
+                <span className="btn-label">{content.submit_label}</span>
                 <span className="btn-arrow" aria-hidden="true">
                   <Icon name="arrow" className="btn-arrow-icon" strokeWidth={2.2} />
                   <Icon name="arrow" className="btn-arrow-icon" strokeWidth={2.2} />
                 </span>
               </button>
-              <p className="form-note">
-                L’envoi ouvre ton application de messagerie avec un message
-                pré-rempli.
-              </p>
+              <p className="form-note">{content.note}</p>
             </div>
           </motion.form>
         )}

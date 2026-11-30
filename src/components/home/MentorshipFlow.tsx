@@ -10,7 +10,8 @@ import {
 import { useRef } from "react";
 import { Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { mentorshipCycle } from "@/lib/site";
+import { rank } from "@/lib/format";
+import type { MentorshipStep, PageSections } from "@/lib/types";
 
 const mentors = [
   { x: 90, y: 70 },
@@ -29,7 +30,13 @@ const links: Array<[number, number]> = [
 ];
 
 /** Diagram where mentor → junior links draw on scroll, then juniors light up. */
-export function MentorshipFlow() {
+export function MentorshipFlow({
+  content,
+  steps,
+}: {
+  content: PageSections["home"]["mentorship"];
+  steps: MentorshipStep[];
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.8", "end 0.4"] });
@@ -41,14 +48,14 @@ export function MentorshipFlow() {
           <SectionHeading
             id="mentorship-title"
             tone="light"
-            kicker="Mentorat fraternel"
-            title="Grands frères, grandes sœurs."
-            lead="Accompagner celles et ceux qui sortent tout juste des modules : c’est le cœur de We.Connect. Une relation de pair à pair, pas une hiérarchie."
+            kicker={content.kicker}
+            title={content.title}
+            lead={content.lead}
           />
           <Stagger as="ol" className="cycle">
-            {mentorshipCycle.map((step, i) => (
-              <StaggerItem as="li" key={step.title} className="cycle-step">
-                <span className="cycle-index">0{i + 1}</span>
+            {steps.map((step, i) => (
+              <StaggerItem as="li" key={step.id} className="cycle-step">
+                <span className="cycle-index">{rank(i)}</span>
                 <div>
                   <h3>{step.title}</h3>
                   <p>{step.text}</p>
@@ -80,10 +87,10 @@ export function MentorshipFlow() {
               <Junior key={`j${i}`} node={n} progress={scrollYProgress} index={i} static={!!reduce} />
             ))}
             <text x="250" y="16" textAnchor="middle" className="mentorship-label">
-              ALUMNI
+              {content.top_label}
             </text>
             <text x="250" y="365" textAnchor="middle" className="mentorship-label">
-              NOUVEAUX SORTANTS
+              {content.bottom_label}
             </text>
           </svg>
         </div>

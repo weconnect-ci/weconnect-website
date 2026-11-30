@@ -2,9 +2,25 @@ import Link from "next/link";
 import { SplitText } from "@/components/motion/SplitText";
 import { Logo } from "@/components/ui/BrandMark";
 import { Icon } from "@/components/ui/Icon";
-import { navLinks, siteConfig } from "@/lib/site";
+import { fillTemplate } from "@/lib/format";
+import { navLinksOf } from "@/lib/navigation";
+import type { ContactSettings, LayoutFooter, LayoutHeader, SiteLogos } from "@/lib/types";
 
-export function Footer() {
+export function Footer({
+  footer,
+  header,
+  contact,
+  tagline,
+  logos,
+}: {
+  footer: LayoutFooter;
+  /** Menu labels, reused by the « Explorer » column. */
+  header: LayoutHeader;
+  contact: ContactSettings;
+  /** `identity.tagline` */
+  tagline: string;
+  logos: SiteLogos;
+}) {
   const year = new Date().getFullYear();
 
   return (
@@ -12,20 +28,17 @@ export function Footer() {
       <div className="container">
         <div className="footer-top">
           <div className="footer-intro">
-            <Logo tone="light" tagline className="logo footer-logo" />
-            <p>
-              Communauté alumni Wecode — connecter les talents pour réussir
-              ensemble, à Abidjan et au-delà.
-            </p>
+            <Logo tone="light" tagline={tagline} className="logo footer-logo" logos={logos} />
+            <p>{footer.intro}</p>
           </div>
 
           <div className="footer-col">
-            <h2>Explorer</h2>
+            <h2>{footer.explore_title}</h2>
             <ul>
               <li>
-                <Link href="/">Accueil</Link>
+                <Link href="/">{header.home_label}</Link>
               </li>
-              {navLinks.map((link) => (
+              {navLinksOf(header).map((link) => (
                 <li key={link.href}>
                   <Link href={link.href}>{link.label}</Link>
                 </li>
@@ -34,26 +47,32 @@ export function Footer() {
           </div>
 
           <div className="footer-col">
-            <h2>Contact</h2>
+            <h2>{footer.contact_title}</h2>
             <ul>
-              <li>
-                <a href={`tel:${siteConfig.phone}`}>
-                  <Icon name="phone" className="footer-icon" />
-                  {siteConfig.phoneDisplay}
-                </a>
-              </li>
-              <li>
-                <a href={`mailto:${siteConfig.email}`}>
-                  <Icon name="mail" className="footer-icon" />
-                  {siteConfig.email}
-                </a>
-              </li>
-              <li>
-                <span>
-                  <Icon name="pin" className="footer-icon" />
-                  {siteConfig.location}
-                </span>
-              </li>
+              {contact.phone_display ? (
+                <li>
+                  <a href={`tel:${contact.phone_e164 ?? ""}`}>
+                    <Icon name="phone" className="footer-icon" />
+                    {contact.phone_display}
+                  </a>
+                </li>
+              ) : null}
+              {contact.email ? (
+                <li>
+                  <a href={`mailto:${contact.email}`}>
+                    <Icon name="mail" className="footer-icon" />
+                    {contact.email}
+                  </a>
+                </li>
+              ) : null}
+              {contact.city ? (
+                <li>
+                  <span>
+                    <Icon name="pin" className="footer-icon" />
+                    {contact.city}
+                  </span>
+                </li>
+              ) : null}
             </ul>
           </div>
         </div>
@@ -64,8 +83,8 @@ export function Footer() {
       </div>
 
       <div className="container footer-bottom">
-        <span>© {year} We.Connect. Tous droits réservés.</span>
-        <span>{siteConfig.tagline}.</span>
+        <span>{fillTemplate(footer.copyright, { year })}</span>
+        {footer.show_tagline ? <span>{tagline}.</span> : null}
       </div>
     </footer>
   );

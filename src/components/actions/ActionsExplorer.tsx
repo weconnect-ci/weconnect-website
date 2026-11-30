@@ -6,34 +6,52 @@ import { useState } from "react";
 import { ActionCard } from "@/components/actions/ActionCard";
 import { easeOut } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
-import { actionCategories, sortedActions, type ActionCategory } from "@/content/actions";
+import type { AchievementSummary, Category, LinkField } from "@/lib/types";
 
-type Filter = "Tout" | ActionCategory;
+export type ActionsExplorerLabels = {
+  filter_all_label: string;
+  filter_group_label: string;
+  next_title: string;
+  next_text: string;
+  next_link: LinkField;
+};
 
-/** Filterable grid of actions with animated re-layout. */
-export function ActionsExplorer() {
-  const all = sortedActions();
-  const [filter, setFilter] = useState<Filter>("Tout");
-  const present = actionCategories.filter((c) => all.some((a) => a.category === c));
-  const filters: Filter[] = ["Tout", ...present];
-  const visible = filter === "Tout" ? all : all.filter((a) => a.category === filter);
+/** Filterable grid of actions with animated re-layout. Filters appear from two categories. */
+export function ActionsExplorer({
+  achievements,
+  categories,
+  labels,
+  cardCtaLabel,
+}: {
+  /** Most recent first. */
+  achievements: AchievementSummary[];
+  /** Categories that have achievements, in their order. */
+  categories: Category[];
+  labels: ActionsExplorerLabels;
+  /** `layout.ui.achievement_card_cta` */
+  cardCtaLabel: string;
+}) {
+  /** Slug of the selected category, `null` for all. */
+  const [filter, setFilter] = useState<string | null>(null);
+  const filters = [{ slug: null, name: labels.filter_all_label }, ...categories];
+  const visible = filter === null ? achievements : achievements.filter((a) => a.category.slug === filter);
 
   return (
     <LayoutGroup>
-      {filters.length > 2 ? (
-        <div className="filters" role="group" aria-label="Filtrer par catégorie">
+      {categories.length >= 2 ? (
+        <div className="filters" role="group" aria-label={labels.filter_group_label}>
           {filters.map((f) => (
             <button
-              key={f}
+              key={f.slug ?? "all"}
               type="button"
-              className={`filter${filter === f ? " is-active" : ""}`}
-              aria-pressed={filter === f}
-              onClick={() => setFilter(f)}
+              className={`filter${filter === f.slug ? " is-active" : ""}`}
+              aria-pressed={filter === f.slug}
+              onClick={() => setFilter(f.slug)}
             >
-              {filter === f ? (
+              {filter === f.slug ? (
                 <motion.span layoutId="filter-pill" className="filter-pill" transition={{ duration: 0.4, ease: easeOut }} />
               ) : null}
-              <span className="filter-label">{f}</span>
+              <span className="filter-label">{f.name}</span>
             </button>
           ))}
         </div>
@@ -41,16 +59,16 @@ export function ActionsExplorer() {
 
       <motion.div layout className="actions-grid">
         <AnimatePresence mode="popLayout">
-          {visible.map((action) => (
+          {visible.map((achievement) => (
             <motion.div
-              key={action.slug}
+              key={achievement.slug}
               layout
               initial={{ opacity: 0, y: 40 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95 }}
               transition={{ duration: 0.6, ease: easeOut }}
             >
-              <ActionCard action={action} />
+              <ActionCard achievement={achievement} ctaLabel={cardCtaLabel} />
             </motion.div>
           ))}
           <motion.div
@@ -60,17 +78,14 @@ export function ActionsExplorer() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: easeOut, delay: 0.1 }}
           >
-            <Link href="/rejoindre" className="action-next">
+            <Link href={labels.next_link.href} className="action-next">
               <span className="action-next-icon" aria-hidden="true">
                 <Icon name="plus" className="icon-lg" strokeWidth={1.6} />
               </span>
-              <h3>La prochaine action s’écrit avec toi.</h3>
-              <p>
-                Un projet, une formation, un partenariat à lancer ? Propose-le à
-                la communauté.
-              </p>
+              <h3>{labels.next_title}</h3>
+              <p>{labels.next_text}</p>
               <span className="text-link">
-                Proposer une action
+                {labels.next_link.label}
                 <Icon name="arrowUpRight" className="text-link-icon" strokeWidth={2.2} />
               </span>
             </Link>

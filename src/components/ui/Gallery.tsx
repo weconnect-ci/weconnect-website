@@ -6,10 +6,13 @@ import { useCallback, useEffect, useState } from "react";
 import { getLenis } from "@/components/layout/SmoothScroll";
 import { easeOut } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
-import { images, type ImageKey } from "@/lib/images";
+import { mediaPlaceholder, mediaPosition, mediaSrc } from "@/lib/media";
+import type { GalleryItem } from "@/lib/types";
+
+export type LightboxLabels = { close: string; previous: string; next: string };
 
 /** Photo grid with a full-screen lightbox (keyboard: ← → Échap). */
-export function Gallery({ items }: { items: ImageKey[] }) {
+export function Gallery({ items, labels }: { items: GalleryItem[]; labels: LightboxLabels }) {
   const [open, setOpen] = useState<number | null>(null);
 
   const close = useCallback(() => setOpen(null), []);
@@ -33,14 +36,14 @@ export function Gallery({ items }: { items: ImageKey[] }) {
     };
   }, [open, close, step]);
 
-  const current = open === null ? null : images[items[open]];
+  const current = open === null ? null : items[open];
 
   return (
     <>
       <div className="gallery">
-        {items.map((key, i) => (
+        {items.map((item, i) => (
           <motion.button
-            key={`${key}-${i}`}
+            key={`${item.media.id}-${i}`}
             type="button"
             className="gallery-item"
             onClick={() => setOpen(i)}
@@ -50,12 +53,12 @@ export function Gallery({ items }: { items: ImageKey[] }) {
             transition={{ duration: 0.7, ease: easeOut, delay: (i % 3) * 0.08 }}
           >
             <Image
-              src={images[key].src}
-              alt={images[key].alt}
+              src={mediaSrc(item.media)}
+              alt={item.media.alt}
               fill
               sizes="(min-width: 960px) 33vw, 50vw"
-              placeholder="blur"
-              style={{ objectFit: "cover", objectPosition: images[key].position }}
+              {...mediaPlaceholder(item.media)}
+              style={{ objectFit: "cover", objectPosition: mediaPosition(item.media) }}
             />
             <span className="gallery-zoom" aria-hidden="true">
               <Icon name="plus" className="icon-sm" strokeWidth={2.4} />
@@ -70,7 +73,7 @@ export function Gallery({ items }: { items: ImageKey[] }) {
             className="lightbox"
             role="dialog"
             aria-modal="true"
-            aria-label={current.alt}
+            aria-label={current.media.alt}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -86,14 +89,14 @@ export function Gallery({ items }: { items: ImageKey[] }) {
               onClick={(e) => e.stopPropagation()}
             >
               <Image
-                src={current.src}
-                alt={current.alt}
+                src={mediaSrc(current.media)}
+                alt={current.media.alt}
                 fill
                 sizes="100vw"
                 style={{ objectFit: "contain" }}
               />
             </motion.div>
-            <button type="button" className="lightbox-btn lightbox-close" onClick={close} aria-label="Fermer">
+            <button type="button" className="lightbox-btn lightbox-close" onClick={close} aria-label={labels.close}>
               <Icon name="plus" className="icon-md" strokeWidth={2} />
             </button>
             {items.length > 1 ? (
@@ -105,7 +108,7 @@ export function Gallery({ items }: { items: ImageKey[] }) {
                     e.stopPropagation();
                     step(-1);
                   }}
-                  aria-label="Photo précédente"
+                  aria-label={labels.previous}
                 >
                   <Icon name="arrow" className="icon-md" strokeWidth={2} />
                 </button>
@@ -116,13 +119,13 @@ export function Gallery({ items }: { items: ImageKey[] }) {
                     e.stopPropagation();
                     step(1);
                   }}
-                  aria-label="Photo suivante"
+                  aria-label={labels.next}
                 >
                   <Icon name="arrow" className="icon-md" strokeWidth={2} />
                 </button>
               </>
             ) : null}
-            <p className="lightbox-caption">{current.alt}</p>
+            <p className="lightbox-caption">{current.caption ?? current.media.alt}</p>
           </motion.div>
         ) : null}
       </AnimatePresence>

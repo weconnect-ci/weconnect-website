@@ -1,18 +1,8 @@
-import { ButtonLink } from "@/components/ui/Button";
 import { PageHero } from "@/components/ui/PageHero";
+import { getPage, getSite } from "@/lib/content-source";
+import { sectionContent } from "@/lib/sections";
 
-export default function NotFound() {
-  return (
-    <PageHero
-      kicker="Erreur 404"
-      title="Ce lien s’est perdu dans le réseau."
-      accents={["perdu"]}
-      lead="La page que tu cherches n’existe pas ou a été déplacée. Reconnectons-nous depuis l’accueil."
-    >
-      <ButtonLink href="/">Retour à l’accueil</ButtonLink>
-      <ButtonLink href="/rejoindre" variant="ghost" arrow={false}>
-        Nous contacter
-      </ButtonLink>
-    </PageHero>
-  );
+export default async function NotFound() {
+  const [site, page] = await Promise.all([getSite(), getPage("not_found")]);
+  return <PageHero content={sectionContent(page, "hero")} scrollCue={site.layout.ui.scroll_cue} />;
 }

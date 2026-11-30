@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import type { IconName } from "@/lib/site";
+import type { IconName } from "@/lib/types";
 
 const circle = (cx: number, cy: number, r: number) =>
   `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`;

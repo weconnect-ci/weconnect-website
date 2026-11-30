@@ -7,10 +7,20 @@ import { useEffect, useState } from "react";
 import { getLenis } from "@/components/layout/SmoothScroll";
 import { easeOut } from "@/components/motion/Reveal";
 import { Logo } from "@/components/ui/BrandMark";
+import { navLinksOf } from "@/lib/navigation";
 import { Icon } from "@/components/ui/Icon";
-import { navLinks, siteConfig } from "@/lib/site";
+import type { ContactSettings, LayoutHeader, SiteLogos } from "@/lib/types";
 
-export function Header() {
+export function Header({
+  labels,
+  contact,
+  logos,
+}: {
+  labels: LayoutHeader;
+  contact: ContactSettings;
+  logos: SiteLogos;
+}) {
+  const navLinks = navLinksOf(labels);
   const pathname = usePathname();
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
@@ -46,11 +56,11 @@ export function Header() {
         transition={{ duration: 0.45, ease: easeOut }}
       >
         <div className="container nav-inner">
-          <Link className="brand" href="/" aria-label="We.Connect — accueil">
-            <Logo tone={scrolled && !open ? "color" : "light"} />
+          <Link className="brand" href="/" aria-label={labels.brand_label}>
+            <Logo tone={scrolled && !open ? "color" : "light"} logos={logos} priority />
           </Link>
 
-          <nav aria-label="Navigation principale" className="nav-desktop">
+          <nav aria-label={labels.nav_label} className="nav-desktop">
             <ul className="nav-links">
               {navLinks.filter((l) => l.href !== "/rejoindre").map((link) => (
                 <li key={link.href}>
@@ -72,7 +82,7 @@ export function Header() {
 
           <div className="nav-right">
             <Link className="nav-cta" href="/rejoindre">
-              Rejoindre
+              {labels.cta_label}
               <Icon name="arrowUpRight" className="nav-cta-icon" strokeWidth={2.4} />
             </Link>
             <button
@@ -82,7 +92,7 @@ export function Header() {
               aria-controls="mobile-menu"
               onClick={() => setOpen((v) => !v)}
             >
-              <span className="sr-only">{open ? "Fermer le menu" : "Ouvrir le menu"}</span>
+              <span className="sr-only">{open ? labels.menu_close_label : labels.menu_open_label}</span>
               <span className="menu-toggle-bar is-top" />
               <span className="menu-toggle-bar is-bottom" />
             </button>
@@ -101,9 +111,9 @@ export function Header() {
             exit={{ clipPath: "circle(0% at 100% 0%)" }}
             transition={{ duration: 0.7, ease: [0.76, 0, 0.24, 1] }}
           >
-            <nav aria-label="Navigation mobile" className="container">
+            <nav aria-label={labels.mobile_nav_label} className="container">
               <ul className="mobile-menu-links">
-                {[{ href: "/", label: "Accueil" }, ...navLinks].map((link, i) => (
+                {[{ href: "/", label: labels.home_label }, ...navLinks].map((link, i) => (
                   <li key={link.href} className="mobile-menu-item">
                     <motion.div
                       initial={{ y: "110%" }}
@@ -116,6 +126,8 @@ export function Header() {
                         onClick={() => setOpen(false)}
                         aria-current={pathname === link.href ? "page" : undefined}
                       >
+                        {/* Fixed list of 7 links. Kept as two text nodes: Chromium shapes each node
+                            separately, and a single "01" node shifts the label by 0.02 px. */}
                         <span className="mobile-menu-index">0{i + 1}</span>
                         {link.label}
                       </Link>
@@ -130,9 +142,11 @@ export function Header() {
                 exit={{ opacity: 0 }}
                 transition={{ delay: 0.5 }}
               >
-                <a href={`tel:${siteConfig.phone}`}>{siteConfig.phoneDisplay}</a>
-                <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
-                <span>{siteConfig.location}</span>
+                {contact.phone_display ? (
+                  <a href={`tel:${contact.phone_e164 ?? ""}`}>{contact.phone_display}</a>
+                ) : null}
+                {contact.email ? <a href={`mailto:${contact.email}`}>{contact.email}</a> : null}
+                {contact.city ? <span>{contact.city}</span> : null}
               </motion.div>
             </nav>
           </motion.div>

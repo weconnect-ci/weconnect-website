@@ -6,26 +6,24 @@ import { Icon } from "@/components/ui/Icon";
 import { NetworkCanvas } from "@/components/ui/NetworkCanvas";
 import { Parallax } from "@/components/motion/Parallax";
 import { PhotoBackdrop } from "@/components/ui/Photo";
-import type { ImageKey } from "@/lib/images";
+import type { CtaContent } from "@/lib/types";
 
 /** Closing call-to-action with a rotating, magnetic round button. */
 export function CtaBanner({
-  title = "Prêt·e à connecter ?",
-  text = "Alumni Wecode, nouveau sortant, mentor ou partenaire : la communauté grandit avec chaque lien créé.",
-  href = "/rejoindre",
-  label = "Rejoindre",
-  image = "selfieAlumni",
+  content,
+  tagline,
 }: {
-  title?: string;
-  text?: string;
-  href?: string;
-  label?: string;
-  image?: ImageKey;
+  content: CtaContent;
+  /** `identity.tagline`, repeated around the round button. */
+  tagline: string;
 }) {
+  const { title, text, button_href: href, button_label: label, image } = content;
+  const ring = tagline.toUpperCase();
+
   return (
     <section className="cta-banner" aria-labelledby="cta-title">
       <Parallax className="cta-media" offset={70}>
-        <PhotoBackdrop name={image} />
+        <PhotoBackdrop media={image} />
       </Parallax>
       <div className="cta-veil" aria-hidden="true" />
       <NetworkCanvas density={42000} className="network-canvas network-canvas-soft" />
@@ -46,7 +44,7 @@ export function CtaBanner({
                 </defs>
                 <text>
                   <textPath href="#cta-circle" textLength="486" lengthAdjust="spacing">
-                    CONNECTER POUR RÉUSSIR · CONNECTER POUR RÉUSSIR ·
+                    {`${ring} · ${ring} ·`}
                   </textPath>
                 </text>
               </svg>

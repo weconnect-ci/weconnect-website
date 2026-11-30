@@ -5,15 +5,16 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Photo } from "@/components/ui/Photo";
-import { images } from "@/lib/images";
-import { activities } from "@/lib/site";
+import { rank } from "@/lib/format";
+import { mediaPlaceholder, mediaPosition, mediaSrc } from "@/lib/media";
+import type { Activity } from "@/lib/types";
 
 /**
  * Scrollytelling: a sticky visual follows the activity crossing the middle of the screen.
- * All six slides are mounted once and cross-faded with CSS (no image decoding mid-scroll),
- * and the active step is derived from a single scroll progress value.
+ * All the slides (one per activity, any number) are mounted once and cross-faded with CSS
+ * (no image decoding mid-scroll), and the active step is derived from a single scroll progress value.
  */
-export function ActivityScrolly() {
+export function ActivityScrolly({ activities }: { activities: Activity[] }) {
   const stepsRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const { scrollYProgress } = useScroll({
@@ -32,23 +33,25 @@ export function ActivityScrolly() {
         <div className="scrolly-visual-inner">
           {activities.map((a, i) => (
             <div key={a.slug} className={`scrolly-slide${i === active ? " is-active" : ""}`}>
-              <Image
-                src={images[a.image].src}
-                alt=""
-                fill
-                sizes="(min-width: 960px) 45vw, 1px"
-                placeholder="blur"
-                style={{ objectFit: "cover", objectPosition: images[a.image].position }}
-              />
+              {a.image ? (
+                <Image
+                  src={mediaSrc(a.image)}
+                  alt=""
+                  fill
+                  sizes="(min-width: 960px) 45vw, 1px"
+                  {...mediaPlaceholder(a.image)}
+                  style={{ objectFit: "cover", objectPosition: mediaPosition(a.image) }}
+                />
+              ) : null}
               <span className="scrolly-shade" />
               <span className="scrolly-caption">
                 <Icon name={a.icon} className="icon-lg" />
-                <span className="scrolly-label">{a.short}</span>
+                <span className="scrolly-label">{a.short_title}</span>
               </span>
             </div>
           ))}
           <div className="scrolly-counter">
-            <span>0{active + 1}</span> / 0{activities.length}
+            <span>{rank(active)}</span> / {rank(activities.length - 1)}
           </div>
           <div className="scrolly-dots">
             {activities.map((a, i) => (
@@ -66,12 +69,12 @@ export function ActivityScrolly() {
             className={`scrolly-step${i === active ? " is-active" : ""}`}
           >
             <div className="scrolly-step-media">
-              <Photo name={activity.image} sizes="100vw" parallax={0} decorative />
+              {activity.image ? <Photo media={activity.image} sizes="100vw" parallax={0} decorative /> : null}
               <span className="scrolly-step-icon">
                 <Icon name={activity.icon} className="icon-md" />
               </span>
             </div>
-            <span className="scrolly-step-index">0{i + 1}</span>
+            <span className="scrolly-step-index">{rank(i)}</span>
             <h3>{activity.title}</h3>
             <p>{activity.description}</p>
             <ul className="chips chips-outline">

@@ -1,25 +1,44 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
-import { Gallery } from "@/components/ui/Gallery";
+import { Gallery, type LightboxLabels } from "@/components/ui/Gallery";
 import { Icon } from "@/components/ui/Icon";
-import type { ImageKey } from "@/lib/images";
+import type { GalleryItem } from "@/lib/types";
 
 type Meta = { icon: "calendar" | "pin" | "spark" | "users"; label: string; value: string };
 
+const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
+
+/**
+ * Wave 1 only: reads the `<p>` blocks of `body_html` as plain text (React escapes it, no HTML is
+ * injected). F4 replaces this with `<RichText>` (html-react-parser and the allow-list of §11.4),
+ * keeping the first paragraph styled as `story-lead`.
+ */
+function paragraphs(html: string) {
+  return Array.from(html.matchAll(/<p>([\s\S]*?)<\/p>/g), (m) =>
+    m[1].replace(/&(amp|lt|gt|quot|#39);/g, (_, name: string) => entities[name]),
+  );
+}
+
 /** Shared body for event and action detail pages: text, facts aside, highlights, gallery. */
 export function StoryBody({
-  body,
+  bodyHtml,
   meta,
   highlights,
   gallery,
+  galleryKicker,
+  lightboxLabels,
   back,
   aside,
 }: {
-  body: string[];
+  /** Sanitised HTML served by the API (`body_html`). */
+  bodyHtml: string;
   meta: Meta[];
   highlights?: string[];
-  gallery?: ImageKey[];
+  gallery?: GalleryItem[];
+  /** `layout.ui.gallery_kicker` */
+  galleryKicker: string;
+  lightboxLabels: LightboxLabels;
   back: { href: string; label: string };
   aside?: ReactNode;
 }) {
@@ -34,7 +53,7 @@ export function StoryBody({
                 {back.label}
               </Link>
             </Reveal>
-            {body.map((p, i) => (
+            {paragraphs(bodyHtml).map((p, i) => (
               <Reveal key={i} delay={i * 0.08}>
                 <p className={i === 0 ? "story-lead" : undefined}>{p}</p>
               </Reveal>
@@ -73,9 +92,9 @@ export function StoryBody({
           <div className="container">
             <h2 className="kicker" id="gallery-title">
               <span className="kicker-line" aria-hidden="true" />
-              Galerie
+              {galleryKicker}
             </h2>
-            <Gallery items={gallery} />
+            <Gallery items={gallery} labels={lightboxLabels} />
           </div>
         </section>
       ) : null}

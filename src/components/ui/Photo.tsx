@@ -9,14 +9,15 @@ import {
 import Image from "next/image";
 import { useRef, type ReactNode } from "react";
 import { easeOut } from "@/components/motion/Reveal";
-import { images, type ImageKey } from "@/lib/images";
+import { mediaPlaceholder, mediaPosition, mediaSrc } from "@/lib/media";
+import type { Media } from "@/lib/types";
 
 /**
  * Framed photo: reveals with a clip-path wipe when it enters the viewport and
  * drifts inside its frame while scrolling (parallax).
  */
 export function Photo({
-  name,
+  media,
   className,
   sizes = "(min-width: 960px) 50vw, 100vw",
   priority = false,
@@ -24,7 +25,7 @@ export function Photo({
   reveal = true,
   decorative = false,
 }: {
-  name: ImageKey;
+  media: Media;
   className?: string;
   sizes?: string;
   priority?: boolean;
@@ -34,17 +35,16 @@ export function Photo({
   /** Empty alt when the photo is purely decorative. */
   decorative?: boolean;
 }) {
-  const img = images[name];
   const reduce = useReducedMotion();
   const image = (
     <Image
-      src={img.src}
-      alt={decorative ? "" : img.alt}
+      src={mediaSrc(media)}
+      alt={decorative ? "" : media.alt}
       fill
       sizes={sizes}
-      placeholder="blur"
+      {...mediaPlaceholder(media)}
       priority={priority}
-      style={{ objectFit: "cover", objectPosition: img.position }}
+      style={{ objectFit: "cover", objectPosition: mediaPosition(media) }}
     />
   );
 
@@ -83,25 +83,24 @@ function ParallaxLayer({ distance, children }: { distance: number; children: Rea
 
 /** Full-bleed background photo for heroes and banners (behind a brand overlay). */
 export function PhotoBackdrop({
-  name,
+  media,
   priority = false,
   className,
 }: {
-  name: ImageKey;
+  media: Media;
   priority?: boolean;
   className?: string;
 }) {
-  const img = images[name];
   return (
     <div className={`photo-backdrop ${className ?? ""}`.trim()} aria-hidden="true">
       <Image
-        src={img.src}
+        src={mediaSrc(media)}
         alt=""
         fill
         sizes="100vw"
-        placeholder="blur"
+        {...mediaPlaceholder(media)}
         priority={priority}
-        style={{ objectFit: "cover", objectPosition: img.position }}
+        style={{ objectFit: "cover", objectPosition: mediaPosition(media) }}
       />
     </div>
   );

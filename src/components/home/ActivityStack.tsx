@@ -12,15 +12,25 @@ import { useRef } from "react";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Icon } from "@/components/ui/Icon";
 import { Photo } from "@/components/ui/Photo";
-import { activities } from "@/lib/site";
+import { rank } from "@/lib/format";
+import type { Activity, HeadingFields } from "@/lib/types";
 
-const featured = activities.filter((a) =>
-  ["evenements", "mentorat", "masterclasses", "partenariats"].includes(a.slug),
-);
+/** Card colour by rank (fixed by the design); the home page features 1 to 4 activities. */
 const tones = ["blue", "light", "orange", "deep"] as const;
 
 /** Sticky cards that stack and recede as the next one slides over them. */
-export function ActivityStack() {
+export function ActivityStack({
+  content,
+  activities,
+  linkLabel,
+}: {
+  content: HeadingFields;
+  /** Featured activities, in display order (at most 4). */
+  activities: Activity[];
+  /** `layout.ui.activity_link` */
+  linkLabel: string;
+}) {
+  const featured = activities.slice(0, tones.length);
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
 
@@ -29,10 +39,10 @@ export function ActivityStack() {
       <div className="container">
         <SectionHeading
           id="activities-title"
-          kicker="Ce que nous faisons"
-          title="Rencontres, transmission, ouverture."
-          accents={["transmission"]}
-          lead="Une communauté active qui crée de la valeur réelle pour ses membres et pour la prochaine génération tech."
+          kicker={content.kicker}
+          title={content.title}
+          accents={content.title_accents}
+          lead={content.lead}
         />
         <div className="activity-stack" ref={ref}>
           {featured.map((activity, i) => (
@@ -43,6 +53,7 @@ export function ActivityStack() {
               progress={scrollYProgress}
               tone={tones[i]}
               activity={activity}
+              linkLabel={linkLabel}
             />
           ))}
         </div>
@@ -57,12 +68,14 @@ function StackCard({
   progress,
   tone,
   activity,
+  linkLabel,
 }: {
   index: number;
   total: number;
   progress: MotionValue<number>;
   tone: (typeof tones)[number];
-  activity: (typeof featured)[number];
+  activity: Activity;
+  linkLabel: string;
 }) {
   const reduce = useReducedMotion();
   const target = 1 - (total - index - 1) * 0.05;
@@ -76,7 +89,7 @@ function StackCard({
         style={reduce ? undefined : { scale }}
       >
         <div className="stack-card-body">
-          <span className="stack-card-index">0{index + 1}</span>
+          <span className="stack-card-index">{rank(index)}</span>
           <h3>{activity.title}</h3>
           <p>{activity.description}</p>
           <ul className="chips">
@@ -85,12 +98,14 @@ function StackCard({
             ))}
           </ul>
           <Link className="text-link" href={`/activites#${activity.slug}`}>
-            En savoir plus
+            {linkLabel}
             <Icon name="arrowUpRight" className="text-link-icon" strokeWidth={2.2} />
           </Link>
         </div>
         <div className="stack-card-art">
-          <Photo name={activity.image} sizes="(min-width: 860px) 40vw, 100vw" parallax={30} decorative />
+          {activity.image ? (
+            <Photo media={activity.image} sizes="(min-width: 860px) 40vw, 100vw" parallax={30} decorative />
+          ) : null}
           <span className="stack-card-badge" aria-hidden="true">
             <Icon name={activity.icon} className="icon-md" />
           </span>

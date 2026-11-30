@@ -6,13 +6,27 @@ import { useEffect, useRef, useState } from "react";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Icon } from "@/components/ui/Icon";
 import { Photo } from "@/components/ui/Photo";
-import { branches } from "@/lib/site";
+import { rank } from "@/lib/format";
+import type { HeadingFields, Specialty } from "@/lib/types";
 
 /**
- * Pinned section: vertical scroll drives a horizontal track of branch panels.
+ * Pinned section: vertical scroll drives a horizontal track of branch panels, whatever their
+ * number (the scroll distance is measured from the track).
  * Falls back to a vertical stack on small screens and with reduced motion.
  */
-export function BranchesScroller() {
+export function BranchesScroller({
+  content,
+  specialties,
+  hint,
+  linkLabel,
+}: {
+  content: HeadingFields;
+  specialties: Specialty[];
+  /** `layout.ui.hscroll_hint` */
+  hint: string;
+  /** `layout.ui.specialty_link` */
+  linkLabel: string;
+}) {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [distance, setDistance] = useState(0);
@@ -56,22 +70,24 @@ export function BranchesScroller() {
           <div className="hscroll-intro">
             <SectionHeading
               id="branches-title"
-              kicker="Quatre branches, une communauté"
-              title="Tous les talents Wecode, un même réseau."
-              accents={["réseau"]}
-              lead="Sécurité, code, données, leadership : We.Connect croise les expertises pour accélérer les opportunités collectives."
+              kicker={content.kicker}
+              title={content.title}
+              accents={content.title_accents}
+              lead={content.lead}
             />
             <p className="hscroll-hint" aria-hidden="true">
-              <Icon name="arrow" className="icon" /> Faites défiler
+              <Icon name="arrow" className="icon" /> {hint}
             </p>
           </div>
 
-          {branches.map((branch) => (
+          {specialties.map((branch, i) => (
             <article className="branch-panel" key={branch.slug}>
               <div className="branch-panel-media">
-                <Photo name={branch.image} sizes="(min-width: 960px) 30rem, 100vw" parallax={0} decorative />
+                {branch.image ? (
+                  <Photo media={branch.image} sizes="(min-width: 960px) 30rem, 100vw" parallax={0} decorative />
+                ) : null}
                 <span className="branch-panel-index" aria-hidden="true">
-                  {branch.index}
+                  {rank(i)}
                 </span>
                 <span className="branch-panel-icon">
                   <Icon name={branch.icon} className="icon-md" />
@@ -81,12 +97,12 @@ export function BranchesScroller() {
                 <h3>{branch.title}</h3>
                 <p>{branch.description}</p>
                 <ul className="chips">
-                  {branch.essence.map((e) => (
+                  {branch.keywords.map((e) => (
                     <li key={e}>{e}</li>
                   ))}
                 </ul>
                 <Link className="text-link" href={`/communaute#${branch.slug}`}>
-                  Explorer la branche
+                  {linkLabel}
                   <Icon name="arrowUpRight" className="text-link-icon" strokeWidth={2.2} />
                 </Link>
               </div>
