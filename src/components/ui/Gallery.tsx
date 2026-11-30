@@ -1,17 +1,20 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { getLenis } from "@/components/layout/SmoothScroll";
 import { easeOut } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
-import { mediaPlaceholder, mediaPosition, mediaSrc } from "@/lib/media";
+import { MediaImage } from "@/components/ui/MediaImage";
+import { fullscreenImageProps } from "@/lib/media";
 import type { GalleryItem } from "@/lib/types";
 
 export type LightboxLabels = { close: string; previous: string; next: string };
 
-/** Photo grid with a full-screen lightbox (keyboard: ← → Échap). */
+/**
+ * Photo grid with a full-screen lightbox (keyboard: ← → Échap). A low-resolution photo opens at
+ * its natural size at most, never stretched to the screen (ARCHITECTURE §10.3).
+ */
 export function Gallery({ items, labels }: { items: GalleryItem[]; labels: LightboxLabels }) {
   const [open, setOpen] = useState<number | null>(null);
 
@@ -52,13 +55,11 @@ export function Gallery({ items, labels }: { items: GalleryItem[]; labels: Light
             viewport={{ once: true }}
             transition={{ duration: 0.7, ease: easeOut, delay: (i % 3) * 0.08 }}
           >
-            <Image
-              src={mediaSrc(item.media)}
-              alt={item.media.alt}
+            <MediaImage
+              media={item.media}
               fill
               sizes="(min-width: 960px) 33vw, 50vw"
-              {...mediaPlaceholder(item.media)}
-              style={{ objectFit: "cover", objectPosition: mediaPosition(item.media) }}
+              style={{ objectFit: "cover" }}
             />
             <span className="gallery-zoom" aria-hidden="true">
               <Icon name="plus" className="icon-sm" strokeWidth={2.4} />
@@ -88,13 +89,7 @@ export function Gallery({ items, labels }: { items: GalleryItem[]; labels: Light
               transition={{ duration: 0.45, ease: easeOut }}
               onClick={(e) => e.stopPropagation()}
             >
-              <Image
-                src={mediaSrc(current.media)}
-                alt={current.media.alt}
-                fill
-                sizes="100vw"
-                style={{ objectFit: "contain" }}
-              />
+              <MediaImage media={current.media} blur={false} focal={false} {...fullscreenImageProps(current.media)} />
             </motion.div>
             <button type="button" className="lightbox-btn lightbox-close" onClick={close} aria-label={labels.close}>
               <Icon name="plus" className="icon-md" strokeWidth={2} />

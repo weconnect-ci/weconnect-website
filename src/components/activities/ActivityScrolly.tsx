@@ -1,12 +1,11 @@
 "use client";
 
 import { useMotionValueEvent, useScroll } from "motion/react";
-import Image from "next/image";
 import { useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { MediaImage } from "@/components/ui/MediaImage";
 import { Photo } from "@/components/ui/Photo";
 import { rank } from "@/lib/format";
-import { mediaPlaceholder, mediaPosition, mediaSrc } from "@/lib/media";
 import type { Activity } from "@/lib/types";
 
 /**
@@ -34,13 +33,12 @@ export function ActivityScrolly({ activities }: { activities: Activity[] }) {
           {activities.map((a, i) => (
             <div key={a.slug} className={`scrolly-slide${i === active ? " is-active" : ""}`}>
               {a.image ? (
-                <Image
-                  src={mediaSrc(a.image)}
+                <MediaImage
+                  media={a.image}
                   alt=""
                   fill
                   sizes="(min-width: 960px) 45vw, 1px"
-                  {...mediaPlaceholder(a.image)}
-                  style={{ objectFit: "cover", objectPosition: mediaPosition(a.image) }}
+                  style={{ objectFit: "cover" }}
                 />
               ) : null}
               <span className="scrolly-shade" />

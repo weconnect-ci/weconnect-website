@@ -1,5 +1,4 @@
-import Image from "next/image";
-import { mediaSrc } from "@/lib/media";
+import { MediaImage } from "@/components/ui/MediaImage";
 import type { Media, SiteLogos } from "@/lib/types";
 
 /** Official We.Connect colours (from the logo file). */
@@ -138,9 +137,11 @@ function LogoArt({
     );
   }
   return (
-    <Image
+    <MediaImage
+      media={media}
+      blur={false}
+      focal={false}
       className={`logo-art logo-art-image ${state}`}
-      src={mediaSrc(media)}
       alt={active ? media.alt : ""}
       aria-hidden={active ? undefined : true}
       width={media.width}

@@ -10,6 +10,7 @@
     "lint": "next lint",
     "test:visual": "playwright test",
     "test:visual:reference": "playwright test --update-snapshots=all",
+    "test:unit": "playwright test -c playwright.unit.config.ts",
     "gen:contracts": "node scripts/gen-contracts.mjs"
   },
   "dependencies": {

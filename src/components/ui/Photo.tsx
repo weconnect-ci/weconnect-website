@@ -6,10 +6,9 @@ import {
   useScroll,
   useTransform,
 } from "motion/react";
-import Image from "next/image";
 import { useRef, type ReactNode } from "react";
 import { easeOut } from "@/components/motion/Reveal";
-import { mediaPlaceholder, mediaPosition, mediaSrc } from "@/lib/media";
+import { MediaImage } from "@/components/ui/MediaImage";
 import type { Media } from "@/lib/types";
 
 /**
@@ -37,14 +36,13 @@ export function Photo({
 }) {
   const reduce = useReducedMotion();
   const image = (
-    <Image
-      src={mediaSrc(media)}
+    <MediaImage
+      media={media}
       alt={decorative ? "" : media.alt}
       fill
       sizes={sizes}
-      {...mediaPlaceholder(media)}
       priority={priority}
-      style={{ objectFit: "cover", objectPosition: mediaPosition(media) }}
+      style={{ objectFit: "cover" }}
     />
   );
 
@@ -93,15 +91,7 @@ export function PhotoBackdrop({
 }) {
   return (
     <div className={`photo-backdrop ${className ?? ""}`.trim()} aria-hidden="true">
-      <Image
-        src={mediaSrc(media)}
-        alt=""
-        fill
-        sizes="100vw"
-        {...mediaPlaceholder(media)}
-        priority={priority}
-        style={{ objectFit: "cover", objectPosition: mediaPosition(media) }}
-      />
+      <MediaImage media={media} alt="" fill sizes="100vw" priority={priority} style={{ objectFit: "cover" }} />
     </div>
   );
 }
