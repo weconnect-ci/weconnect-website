@@ -10,6 +10,6 @@ const navItems = [
   { href: "/rejoindre", label: "label_join" },
 ] as const satisfies ReadonlyArray<{ href: string; label: keyof LayoutHeader }>;
 
-/** Menu links with their labels, shared by the header and the footer « Explorer » column. */
+/** Menu links with their labels and label zones, shared by the header and the footer « Explorer » column. */
 export const navLinksOf = (labels: LayoutHeader) =>
-  navItems.map((item) => ({ href: item.href, label: labels[item.label] }));
+  navItems.map((item) => ({ href: item.href, label: labels[item.label], key: `layout.header.${item.label}` as const }));

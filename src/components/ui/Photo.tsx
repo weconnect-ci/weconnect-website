@@ -10,20 +10,22 @@ import { useRef, type ReactNode } from "react";
 import { easeOut } from "@/components/motion/Reveal";
 import { MediaImage } from "@/components/ui/MediaImage";
 import type { Media } from "@/lib/types";
-import { useStill } from "@/components/edit/EditContext";
+import { useEditable, useEditValue, useStill } from "@/components/edit/EditContext";
+import type { EditKey } from "@/lib/edit/registry.gen";
 
 /**
  * Framed photo: reveals with a clip-path wipe when it enters the viewport and
  * drifts inside its frame while scrolling (parallax).
  */
 export function Photo({
-  media,
+  media: source,
   className,
   sizes = "(min-width: 960px) 50vw, 100vw",
   priority = false,
   parallax = 40,
   reveal = true,
   decorative = false,
+  edit,
 }: {
   media: Media;
   className?: string;
@@ -34,10 +36,14 @@ export function Photo({
   reveal?: boolean;
   /** Empty alt when the photo is purely decorative. */
   decorative?: boolean;
+  /** Image zone of the frame (`data-edit`), replaced live in edit mode. */
+  edit?: EditKey;
 }) {
+  const [media, attrs] = useEditable(edit, source);
   const reduce = useReducedMotion();
   const still = useStill();
-  const image = (
+  // An image removed live by the admin leaves an empty frame.
+  const image = !media ? null : (
     <MediaImage
       media={media}
       alt={decorative ? "" : media.alt}
@@ -55,6 +61,7 @@ export function Photo({
       whileInView={{ clipPath: "inset(0% 0% 0% 0%)" }}
       viewport={{ once: true, margin: "0px 0px -10% 0px" }}
       transition={{ duration: 1.2, ease: easeOut }}
+      {...attrs}
     >
       {parallax && !reduce && !still ? (
         <ParallaxLayer distance={parallax}>{image}</ParallaxLayer>
@@ -83,14 +90,19 @@ function ParallaxLayer({ distance, children }: { distance: number; children: Rea
 
 /** Full-bleed background photo for heroes and banners (behind a brand overlay). */
 export function PhotoBackdrop({
-  media,
+  media: source,
   priority = false,
   className,
+  edit,
 }: {
   media: Media;
   priority?: boolean;
   className?: string;
+  /** Live value of the image zone; its `data-edit` sits on the section, which receives the clicks. */
+  edit?: EditKey;
 }) {
+  const media = useEditValue(edit, source);
+  if (!media) return null;
   return (
     <div className={`photo-backdrop ${className ?? ""}`.trim()} aria-hidden="true">
       <MediaImage media={media} alt="" fill sizes="100vw" priority={priority} style={{ objectFit: "cover" }} />

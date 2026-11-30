@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
-import { useStill } from "@/components/edit/EditContext";
+import { useEditable, useStill } from "@/components/edit/EditContext";
 import { easeOut } from "@/components/motion/Reveal";
 import { SplitText } from "@/components/motion/SplitText";
 import { logoColors } from "@/components/ui/BrandMark";
@@ -70,12 +70,14 @@ export function HomeHero({
   const still = useStill();
   const reduce = useReducedMotion() || still;
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  // The background photo is selected by a click on the hero itself (§8.6).
+  const [image, imageAttrs] = useEditable("home.hero.image", content.image);
   const contentY = useTransform(scrollYProgress, [0, 1], [0, 160]);
   const fade = useTransform(scrollYProgress, [0, 0.65], [1, 0]);
   const bgScale = useTransform(scrollYProgress, [0, 1], [1.05, 1.2]);
 
   return (
-    <section className="hero" ref={ref} aria-labelledby="hero-title">
+    <section className="hero" ref={ref} aria-labelledby="hero-title" {...imageAttrs}>
       <motion.div
         className="hero-media"
         initial={reduce ? false : { scale: 1.18, opacity: 0 }}
@@ -83,7 +85,7 @@ export function HomeHero({
         transition={{ duration: 2, ease: easeOut }}
       >
         <motion.div className="hero-media-inner" style={{ scale: reduce ? 1.05 : bgScale }}>
-          <PhotoBackdrop media={content.image} priority />
+          <PhotoBackdrop media={image} priority />
         </motion.div>
       </motion.div>
       <div className="hero-veil" aria-hidden="true" />
@@ -119,6 +121,8 @@ export function HomeHero({
           delay={0.9}
           accents={content.title_accents}
           className="hero-title"
+          editKey="home.hero.title"
+          accentsKey="home.hero.title_accents"
         />
 
         <motion.div
@@ -127,7 +131,13 @@ export function HomeHero({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, ease: easeOut, delay: 1.4 }}
         >
-          <HeroButtons buttons={content.buttons} />
+          <HeroButtons
+            buttons={content.buttons}
+            edit={content.buttons.map((_, i) => ({
+              label: `home.hero.buttons.${i}.label` as const,
+              href: `home.hero.buttons.${i}.href` as const,
+            }))}
+          />
         </motion.div>
       </motion.div>
 

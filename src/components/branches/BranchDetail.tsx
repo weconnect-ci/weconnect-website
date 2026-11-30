@@ -1,3 +1,4 @@
+import { Editable, EditableItem } from "@/components/edit/Editable";
 import { Parallax } from "@/components/motion/Parallax";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { SplitText } from "@/components/motion/SplitText";
@@ -22,8 +23,11 @@ export function BranchDetail({
   focusTitle: string;
   flip: boolean;
 }) {
+  const item = `specialties#${branch.id}` as const;
   return (
-    <section
+    <EditableItem
+      as="section"
+      k={item}
       className={`section branch-detail${flip ? " is-flipped section-fog" : ""}`}
       id={branch.slug}
       aria-labelledby={`${branch.slug}-title`}
@@ -31,7 +35,12 @@ export function BranchDetail({
       <div className="container branch-detail-grid">
         <div className="branch-detail-visual">
           {branch.image ? (
-            <Photo media={branch.image} className="branch-detail-photo" sizes="(min-width: 900px) 45vw, 100vw" />
+            <Photo
+              media={branch.image}
+              className="branch-detail-photo"
+              sizes="(min-width: 900px) 45vw, 100vw"
+              edit={`${item}.image`}
+            />
           ) : null}
           <Parallax className="branch-detail-index-wrap" offset={50}>
             <span className="branch-detail-index" aria-hidden="true">
@@ -39,43 +48,51 @@ export function BranchDetail({
             </span>
           </Parallax>
           <Reveal className="branch-detail-icon" scale={0.6} y={0} delay={0.4}>
-            <Icon name={branch.icon} draw strokeWidth={1.6} className="icon-lg" />
+            <Icon name={branch.icon} draw strokeWidth={1.6} className="icon-lg" edit={`${item}.icon`} />
           </Reveal>
         </div>
 
         <div className="branch-detail-body">
           <Reveal y={16}>
-            <span className="kicker">
-              <span className="kicker-line" aria-hidden="true" />
-              {kickerPrefix} {number}
-            </span>
+            <Editable
+              className="kicker"
+              k="community.specialties.kicker_prefix"
+              value={kickerPrefix}
+              before={<span className="kicker-line" aria-hidden="true" />}
+              after={<> {number}</>}
+            />
           </Reveal>
-          <SplitText as="h2" id={`${branch.slug}-title`} text={branch.title} className="section-title" />
+          <SplitText
+            as="h2"
+            id={`${branch.slug}-title`}
+            text={branch.title}
+            className="section-title"
+            editKey={`${item}.title`}
+          />
           <Reveal delay={0.2}>
-            <p className="section-lead">{branch.long_description}</p>
+            <Editable as="p" className="section-lead" k={`${item}.long_description`} value={branch.long_description} />
           </Reveal>
 
           <Reveal delay={0.3}>
-            <h3 className="branch-detail-subtitle">{focusTitle}</h3>
+            <Editable as="h3" className="branch-detail-subtitle" k="community.specialties.focus_title" value={focusTitle} />
           </Reveal>
           <Stagger as="ul" className="check-list">
-            {branch.focus.map((f) => (
-              <StaggerItem as="li" key={f}>
+            {branch.focus.map((f, k) => (
+              <StaggerItem as="li" key={f} edit={{ key: `${item}.focus.${k}`, value: f }}>
                 <Icon name="check" className="check-icon" strokeWidth={2.4} />
-                {f}
               </StaggerItem>
             ))}
           </Stagger>
 
           <Reveal delay={0.2}>
             <ul className="chips chips-outline">
-              {branch.keywords.map((e) => (
-                <li key={e}>{e}</li>
+              {branch.keywords.map((e, k) => (
+                <Editable as="li" key={e} k={`${item}.keywords.${k}`} value={e} />
               ))}
             </ul>
           </Reveal>
         </div>
       </div>
-    </section>
+    </EditableItem>
   );
 }

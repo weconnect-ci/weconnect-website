@@ -6,6 +6,7 @@ import { PageHero } from "@/components/ui/PageHero";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { getPage, getSite } from "@/lib/api/queries";
 import { rank } from "@/lib/format";
+import { ctaKeys, headingKeys, heroKeys } from "@/lib/edit/keys";
 import { pageMetadata } from "@/lib/metadata";
 import { renderSections } from "@/lib/sections";
 
@@ -21,7 +22,7 @@ export default async function CommunityPage() {
   return (
     <>
       {renderSections(page.sections, {
-        hero: (content) => <PageHero content={content} scrollCue={site.layout.ui.scroll_cue} />,
+        hero: (content) => <PageHero content={content} scrollCue={site.layout.ui.scroll_cue} edit={heroKeys("community.hero", content.buttons.length)} />,
         constellation: (content) => (
           <section className="section" aria-labelledby="graph-title">
             <div className="container">
@@ -31,6 +32,7 @@ export default async function CommunityPage() {
                 title={content.title}
                 accents={content.title_accents}
                 lead={content.lead}
+                edit={headingKeys("community.constellation")}
               />
               <BranchConstellation
                 specialties={specialties}
@@ -41,7 +43,12 @@ export default async function CommunityPage() {
           </section>
         ),
         marquee: () => (
-          <Marquee items={specialties.map((s) => s.title)} baseVelocity={1} className="marquee-blue" />
+          <Marquee
+            items={specialties.map((s) => s.title)}
+            keys={specialties.map((s) => `specialties#${s.id}.title` as const)}
+            baseVelocity={1}
+            className="marquee-blue"
+          />
         ),
         specialties: (content) =>
           specialties.map((specialty, i) => (
@@ -56,7 +63,7 @@ export default async function CommunityPage() {
           )),
         // Board (consigne 13): section not drawn yet, hidden today.
         board: () => null,
-        cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} />,
+        cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} edit={ctaKeys("community.cta")} />,
       })}
     </>
   );

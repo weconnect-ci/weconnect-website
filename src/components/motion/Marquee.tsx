@@ -11,6 +11,8 @@ import {
   useVelocity,
 } from "motion/react";
 import { useRef } from "react";
+import { useEditable } from "@/components/edit/EditContext";
+import type { EditKey } from "@/lib/edit/registry.gen";
 import { useStill } from "@/components/edit/EditContext";
 
 const wrap = (min: number, max: number, v: number) => {
@@ -25,8 +27,11 @@ export function Marquee({
   items,
   baseVelocity = -1,
   className,
+  keys,
 }: {
   items: readonly string[];
+  /** Zone of each item (`marquee_items#3.text`, `specialties#2.title`), in the same order. */
+  keys?: readonly (EditKey | undefined)[];
   baseVelocity?: number;
   className?: string;
 }) {
@@ -56,17 +61,24 @@ export function Marquee({
       <motion.div className="marquee-track" style={{ x }}>
         {Array.from({ length: COPIES }, (_, copy) => (
           <span className="marquee-group" key={copy}>
-            {items.map((item) => (
-              <span className="marquee-item" key={item}>
-                {item}
-                <svg viewBox="0 0 24 24" className="marquee-sep">
-                  <circle cx="12" cy="12" r="5" />
-                </svg>
-              </span>
+            {items.map((item, i) => (
+              <MarqueeItem key={item} text={item} editKey={keys?.[i]} />
             ))}
           </span>
         ))}
       </motion.div>
     </div>
+  );
+}
+
+function MarqueeItem({ text, editKey }: { text: string; editKey?: EditKey }) {
+  const [value, attrs] = useEditable(editKey, text);
+  return (
+    <span className="marquee-item" {...attrs}>
+      {value}
+      <svg viewBox="0 0 24 24" className="marquee-sep">
+        <circle cx="12" cy="12" r="5" />
+      </svg>
+    </span>
   );
 }

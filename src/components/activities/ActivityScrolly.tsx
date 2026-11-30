@@ -7,6 +7,8 @@ import { MediaImage } from "@/components/ui/MediaImage";
 import { Photo } from "@/components/ui/Photo";
 import { rank } from "@/lib/format";
 import type { Activity } from "@/lib/types";
+import { useEditable, useEditItem } from "@/components/edit/EditContext";
+import { Editable } from "@/components/edit/Editable";
 
 /**
  * Scrollytelling: a sticky visual follows the activity crossing the middle of the screen.
@@ -31,22 +33,7 @@ export function ActivityScrolly({ activities }: { activities: Activity[] }) {
       <div className="scrolly-visual" aria-hidden="true">
         <div className="scrolly-visual-inner">
           {activities.map((a, i) => (
-            <div key={a.slug} className={`scrolly-slide${i === active ? " is-active" : ""}`}>
-              {a.image ? (
-                <MediaImage
-                  media={a.image}
-                  alt=""
-                  fill
-                  sizes="(min-width: 960px) 45vw, 1px"
-                  style={{ objectFit: "cover" }}
-                />
-              ) : null}
-              <span className="scrolly-shade" />
-              <span className="scrolly-caption">
-                <Icon name={a.icon} className="icon-lg" />
-                <span className="scrolly-label">{a.short_title}</span>
-              </span>
-            </div>
+            <ScrollySlide key={a.slug} activity={a} active={i === active} />
           ))}
           <div className="scrolly-counter">
             <span>{rank(active)}</span> / {rank(activities.length - 1)}
@@ -61,28 +48,51 @@ export function ActivityScrolly({ activities }: { activities: Activity[] }) {
 
       <div className="scrolly-steps" ref={stepsRef}>
         {activities.map((activity, i) => (
-          <article
-            key={activity.slug}
-            id={activity.slug}
-            className={`scrolly-step${i === active ? " is-active" : ""}`}
-          >
-            <div className="scrolly-step-media">
-              {activity.image ? <Photo media={activity.image} sizes="100vw" parallax={0} decorative /> : null}
-              <span className="scrolly-step-icon">
-                <Icon name={activity.icon} className="icon-md" />
-              </span>
-            </div>
-            <span className="scrolly-step-index">{rank(i)}</span>
-            <h3>{activity.title}</h3>
-            <p>{activity.description}</p>
-            <ul className="chips chips-outline">
-              {activity.points.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </ul>
-          </article>
+          <ScrollyStep key={activity.slug} activity={activity} index={i} active={i === active} />
         ))}
       </div>
     </div>
+  );
+}
+
+/** A slide of the sticky visual: the image, icon and short title of an activity (§8.6). */
+function ScrollySlide({ activity, active }: { activity: Activity; active: boolean }) {
+  const item = `activities#${activity.id}` as const;
+  const [image, attrs] = useEditable(`${item}.image`, activity.image);
+  return (
+    <div className={`scrolly-slide${active ? " is-active" : ""}`} {...attrs}>
+      {image ? (
+        <MediaImage media={image} alt="" fill sizes="(min-width: 960px) 45vw, 1px" style={{ objectFit: "cover" }} />
+      ) : null}
+      <span className="scrolly-shade" />
+      <span className="scrolly-caption">
+        <Icon name={activity.icon} className="icon-lg" edit={`${item}.icon`} />
+        <Editable className="scrolly-label" k={`${item}.short_title`} value={activity.short_title} />
+      </span>
+    </div>
+  );
+}
+
+/** A step of the story: an `activities` item and its zones (§8.6). */
+function ScrollyStep({ activity, index, active }: { activity: Activity; index: number; active: boolean }) {
+  const item = `activities#${activity.id}` as const;
+  const attrs = useEditItem(item);
+  return (
+    <article id={activity.slug} className={`scrolly-step${active ? " is-active" : ""}`} {...attrs}>
+      <div className="scrolly-step-media">
+        {activity.image ? <Photo media={activity.image} sizes="100vw" parallax={0} decorative edit={`${item}.image`} /> : null}
+        <span className="scrolly-step-icon">
+          <Icon name={activity.icon} className="icon-md" edit={`${item}.icon`} />
+        </span>
+      </div>
+      <span className="scrolly-step-index">{rank(index)}</span>
+      <Editable as="h3" k={`${item}.title`} value={activity.title} />
+      <Editable as="p" k={`${item}.description`} value={activity.description} />
+      <ul className="chips chips-outline">
+        {activity.points.map((p, k) => (
+          <Editable as="li" key={p} k={`${item}.points.${k}`} value={p} />
+        ))}
+      </ul>
+    </article>
   );
 }

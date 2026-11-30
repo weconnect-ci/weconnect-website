@@ -21,6 +21,21 @@ export type HeadingPrefix = PrefixWith<"kicker"> & PrefixWith<"title">;
 
 export type HeadingKeys = { kicker: EditKey; title: EditKey; accents?: EditKey; lead?: EditKey };
 
+export type LinkKeys = { label?: EditKey; href?: EditKey };
+
+/** Zones of a `PageHero`; all optional (a detail page hero shows the content of a record). */
+export type HeroKeys = {
+  kicker?: EditKey;
+  title?: EditKey;
+  accents?: EditKey;
+  lead?: EditKey;
+  image?: EditKey;
+  buttons?: LinkKeys[];
+};
+
+/** Zones of a `CtaBanner`. */
+export type CtaKeys = { title: EditKey; text: EditKey; label: EditKey; href: EditKey; image: EditKey };
+
 /** Keys of a registry field, only if the registry has it. */
 export function optionalKey(key: string): EditKey | undefined {
   return key in FIELD_META ? (key as EditKey) : undefined;
@@ -33,5 +48,30 @@ export function headingKeys<P extends HeadingPrefix>(prefix: P): HeadingKeys {
     title: `${prefix}.title`,
     accents: optionalKey(`${prefix}.title_accents`),
     lead: optionalKey(`${prefix}.lead`),
+  };
+}
+
+/** Zones of a page hero (`about.hero`…), with one pair of keys per button shown. */
+export function heroKeys<P extends HeroPrefix>(prefix: P, buttons: number): HeroKeys {
+  return {
+    kicker: `${prefix}.kicker`,
+    title: `${prefix}.title`,
+    accents: `${prefix}.title_accents`,
+    lead: `${prefix}.lead`,
+    image: `${prefix}.image`,
+    buttons: Array.from({ length: buttons }, (_, i) => ({
+      label: `${prefix}.buttons.${i}.label` as const,
+      href: `${prefix}.buttons.${i}.href` as const,
+    })),
+  };
+}
+
+export function ctaKeys<P extends CtaPrefix>(prefix: P): CtaKeys {
+  return {
+    title: `${prefix}.title` as `${P}.title` & EditKey,
+    text: `${prefix}.text`,
+    label: `${prefix}.button_label`,
+    href: `${prefix}.button_href`,
+    image: `${prefix}.image`,
   };
 }

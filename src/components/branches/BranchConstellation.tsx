@@ -6,7 +6,8 @@ import { easeOut } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import { rank } from "@/lib/format";
 import type { Specialty } from "@/lib/types";
-import { useStill } from "@/components/edit/EditContext";
+import { useEditItem, useStill } from "@/components/edit/EditContext";
+import { Editable } from "@/components/edit/Editable";
 
 /** Drawing area of the SVG (viewBox). */
 const stage = { width: 600, height: 420 };
@@ -117,24 +118,14 @@ export function BranchConstellation({
         </svg>
 
         {nodes.map((b, i) => (
-          <button
+          <ConstellationNode
             key={b.slug}
-            type="button"
-            className={`constellation-node${active === i ? " is-active" : ""}`}
-            style={{
-              left: `${(positions[i].x / stage.width) * 100}%`,
-              top: `${(positions[i].y / stage.height) * 100}%`,
-            }}
-            onMouseEnter={() => setActive(i)}
-            onMouseLeave={() => setActive(null)}
-            onFocus={() => setActive(i)}
-            onBlur={() => setActive(null)}
-            onClick={() => setActive(i)}
-            aria-pressed={active === i}
-          >
-            <Icon name={b.icon} className="icon" />
-            <span>{b.title}</span>
-          </button>
+            branch={b}
+            active={active === i}
+            position={{ left: `${(positions[i].x / stage.width) * 100}%`, top: `${(positions[i].y / stage.height) * 100}%` }}
+            onActivate={() => setActive(i)}
+            onLeave={() => setActive(null)}
+          />
         ))}
       </div>
 
@@ -150,21 +141,56 @@ export function BranchConstellation({
             {current && active !== null ? (
               <>
                 <span className="constellation-panel-index">{rank(active)}</span>
-                <h3>{current.title}</h3>
-                <p>{current.description}</p>
+                <Editable as="h3" k={`specialties#${current.id}.title`} value={current.title} />
+                <Editable as="p" k={`specialties#${current.id}.description`} value={current.description} />
               </>
             ) : (
               <>
                 <span className="constellation-panel-index">
                   {rank(0)} — {rank(nodes.length - 1)}
                 </span>
-                <h3>{idleTitle}</h3>
-                <p>{idleText}</p>
+                <Editable as="h3" k="community.constellation.idle_title" value={idleTitle} />
+                <Editable as="p" k="community.constellation.idle_text" value={idleText} />
               </>
             )}
           </motion.div>
         </AnimatePresence>
       </div>
     </div>
+  );
+}
+
+/** A node of the graph: a `specialties` item, with its icon and title zones (§8.6). */
+function ConstellationNode({
+  branch,
+  active,
+  position,
+  onActivate,
+  onLeave,
+}: {
+  branch: Specialty;
+  active: boolean;
+  position: { left: string; top: string };
+  onActivate: () => void;
+  onLeave: () => void;
+}) {
+  const item = `specialties#${branch.id}` as const;
+  const attrs = useEditItem(item);
+  return (
+    <button
+      type="button"
+      className={`constellation-node${active ? " is-active" : ""}`}
+      style={position}
+      onMouseEnter={onActivate}
+      onMouseLeave={onLeave}
+      onFocus={onActivate}
+      onBlur={onLeave}
+      onClick={onActivate}
+      aria-pressed={active}
+      {...attrs}
+    >
+      <Icon name={branch.icon} className="icon" edit={`${item}.icon`} />
+      <Editable as="span" k={`${item}.title`} value={branch.title} />
+    </button>
   );
 }

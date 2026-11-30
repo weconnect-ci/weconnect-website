@@ -8,8 +8,10 @@ import {
   type MotionValue,
 } from "motion/react";
 import { useRef } from "react";
+import { Editable } from "@/components/edit/Editable";
 import { Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { headingKeys } from "@/lib/edit/keys";
 import { rank } from "@/lib/format";
 import type { MentorshipStep, PageSections } from "@/lib/types";
 import { useStill } from "@/components/edit/EditContext";
@@ -54,14 +56,15 @@ export function MentorshipFlow({
             kicker={content.kicker}
             title={content.title}
             lead={content.lead}
+            edit={headingKeys("home.mentorship")}
           />
           <Stagger as="ol" className="cycle">
             {steps.map((step, i) => (
-              <StaggerItem as="li" key={step.id} className="cycle-step">
+              <StaggerItem as="li" key={step.id} className="cycle-step" editItem={`mentorship_steps#${step.id}`}>
                 <span className="cycle-index">{rank(i)}</span>
                 <div>
-                  <h3>{step.title}</h3>
-                  <p>{step.text}</p>
+                  <Editable as="h3" k={`mentorship_steps#${step.id}.title`} value={step.title} />
+                  <Editable as="p" k={`mentorship_steps#${step.id}.text`} value={step.text} />
                 </div>
               </StaggerItem>
             ))}
@@ -89,12 +92,24 @@ export function MentorshipFlow({
             {juniors.map((n, i) => (
               <Junior key={`j${i}`} node={n} progress={scrollYProgress} index={i} static={!!reduce} />
             ))}
-            <text x="250" y="16" textAnchor="middle" className="mentorship-label">
-              {content.top_label}
-            </text>
-            <text x="250" y="365" textAnchor="middle" className="mentorship-label">
-              {content.bottom_label}
-            </text>
+            <Editable
+              as="text"
+              x="250"
+              y="16"
+              textAnchor="middle"
+              className="mentorship-label"
+              k="home.mentorship.top_label"
+              value={content.top_label}
+            />
+            <Editable
+              as="text"
+              x="250"
+              y="365"
+              textAnchor="middle"
+              className="mentorship-label"
+              k="home.mentorship.bottom_label"
+              value={content.bottom_label}
+            />
           </svg>
         </div>
       </div>

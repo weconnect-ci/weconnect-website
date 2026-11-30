@@ -66,3 +66,24 @@ export const useStill = () => useContext(EditContext) !== null;
 
 /** Edit scope: the public forms are disabled (§8.6). */
 export const useEditScope = () => useContext(EditContext)?.annotate ?? false;
+
+/**
+ * Several zones at once (a menu, a footer column): registers every key, and returns a reader
+ * that gives the overridden value and the attribute of one of them, usable in a loop.
+ */
+export function useZones(keys: readonly (EditKey | undefined)[]) {
+  const context = useContext(EditContext);
+  const register = context?.register;
+  const joined = keys.filter(Boolean).join("|");
+  useEffect(() => {
+    if (!register || joined === "") return;
+    const cleanups = joined.split("|").map((key) => register(key));
+    return () => cleanups.forEach((cleanup) => cleanup());
+  }, [register, joined]);
+
+  return <T,>(key: EditKey | undefined, value: T): [T, EditAttrs] => {
+    if (!context || !key) return [value, NO_ATTRS];
+    const override = resolveOverride(context.overrides, key);
+    return [override === undefined ? value : (override as T), context.annotate ? { "data-edit": key } : NO_ATTRS];
+  };
+}

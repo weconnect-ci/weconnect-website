@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { Editable, EditableTemplate } from "@/components/edit/Editable";
+import { EditableLink } from "@/components/edit/EditableLink";
+import { FooterTagline } from "@/components/layout/FooterTagline";
 import { SplitText } from "@/components/motion/SplitText";
 import { Logo } from "@/components/ui/BrandMark";
 import { Icon, type SocialNetwork } from "@/components/ui/Icon";
-import { fillTemplate } from "@/lib/format";
 import { navLinksOf } from "@/lib/navigation";
 import type { ContactSettings, FooterPage, LayoutFooter, LayoutHeader, SiteLogos, SocialSettings } from "@/lib/types";
 
@@ -42,7 +44,15 @@ export function Footer({
   // Galleries sit right after the events (Q14: no entry in the main menu).
   const exploreLinks = navLinksOf(header).flatMap((link) =>
     link.href === "/evenements"
-      ? [link, { href: "/galeries", label: footer.galleries_link_label, className: "footer-gallery-link" }]
+      ? [
+          link,
+          {
+            href: "/galeries",
+            label: footer.galleries_link_label,
+            key: "layout.footer.galleries_link_label" as const,
+            className: "footer-gallery-link",
+          },
+        ]
       : [link],
   );
 
@@ -52,7 +62,7 @@ export function Footer({
         <div className="footer-top">
           <div className="footer-intro">
             <Logo tone="light" tagline={tagline} className="logo footer-logo" logos={logos} />
-            <p>{footer.intro}</p>
+            <Editable as="p" k="layout.footer.intro" value={footer.intro} />
             {socialLinks.length ? (
               <ul className="footer-social">
                 {socialLinks.map((n) => (
@@ -67,27 +77,27 @@ export function Footer({
           </div>
 
           <div className="footer-col">
-            <h2>{footer.explore_title}</h2>
+            <Editable as="h2" k="layout.footer.explore_title" value={footer.explore_title} />
             <ul>
               <li>
-                <Link href="/">{header.home_label}</Link>
+                <EditableLink href="/" label={header.home_label} labelKey="layout.header.home_label" />
               </li>
               {exploreLinks.map((link) => (
                 <li key={link.href} className={"className" in link ? link.className : undefined}>
-                  <Link href={link.href}>{link.label}</Link>
+                  <EditableLink href={link.href} label={link.label} labelKey={link.key} />
                 </li>
               ))}
             </ul>
           </div>
 
           <div className="footer-col">
-            <h2>{footer.contact_title}</h2>
+            <Editable as="h2" k="layout.footer.contact_title" value={footer.contact_title} />
             <ul>
               {contact.phone_display ? (
                 <li>
                   <a href={`tel:${contact.phone_e164 ?? ""}`}>
                     <Icon name="phone" className="footer-icon" />
-                    {contact.phone_display}
+                    <Editable k="settings.contact.phone_display" value={contact.phone_display} />
                   </a>
                 </li>
               ) : null}
@@ -95,7 +105,7 @@ export function Footer({
                 <li>
                   <a href={`mailto:${contact.email}`}>
                     <Icon name="mail" className="footer-icon" />
-                    {contact.email}
+                    <Editable k="settings.contact.email" value={contact.email} />
                   </a>
                 </li>
               ) : null}
@@ -103,7 +113,7 @@ export function Footer({
                 <li>
                   <span>
                     <Icon name="pin" className="footer-icon" />
-                    {contact.city}
+                    <Editable k="settings.contact.city" value={contact.city} />
                   </span>
                 </li>
               ) : null}
@@ -117,7 +127,7 @@ export function Footer({
       </div>
 
       <div className="container footer-bottom">
-        <span>{fillTemplate(footer.copyright, { year })}</span>
+        <EditableTemplate k="layout.footer.copyright" value={footer.copyright} values={{ year }} />
         {pages.length ? (
           <ul className="footer-legal">
             {pages.map((page) => (
@@ -127,7 +137,7 @@ export function Footer({
             ))}
           </ul>
         ) : null}
-        {footer.show_tagline ? <span>{tagline}.</span> : null}
+        <FooterTagline show={footer.show_tagline} tagline={tagline} />
       </div>
     </footer>
   );

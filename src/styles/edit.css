@@ -6,6 +6,11 @@ html[data-wc-editing] [data-edit-item] {
   cursor: pointer;
 }
 
+/* Zones that let clicks through on the public site (floating labels of the forms). */
+html[data-wc-editing] [data-edit] {
+  pointer-events: auto;
+}
+
 [data-edit-state="hover"] {
   outline: 2px dashed var(--wc-orange);
   outline-offset: -2px;

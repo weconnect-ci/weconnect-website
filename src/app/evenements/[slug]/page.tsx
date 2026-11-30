@@ -62,19 +62,39 @@ export default async function EventPage({ params }: Props) {
         }}
         scrollCue={ui.scroll_cue}
         compact
+        edit={{
+          kicker: upcoming ? "event_detail.labels.kicker_upcoming" : "event_detail.labels.kicker_past",
+          buttons: [{ label: "event_detail.labels.register_label" }],
+        }}
       />
 
       <StoryBody
         bodyHtml={event.body_html}
-        back={{ href: "/evenements", label: labels.back_label }}
+        back={{ href: "/evenements", label: labels.back_label, editKey: "event_detail.labels.back_label" }}
         gallery={event.galleries.flatMap((g) => g.items)}
         galleryKicker={ui.gallery_kicker}
         lightboxLabels={{ close: ui.lightbox_close, previous: ui.lightbox_previous, next: ui.lightbox_next }}
         meta={[
-          { icon: "calendar", label: labels.meta_date, value: `${when.date}${when.time ? ` · ${when.time}` : ""}` },
-          ...(place ? [{ icon: "pin" as const, label: labels.meta_place, value: place }] : []),
+          {
+            icon: "calendar",
+            label: labels.meta_date,
+            labelKey: "event_detail.labels.meta_date",
+            value: `${when.date}${when.time ? ` · ${when.time}` : ""}`,
+            valueKey: event.starts_at ? undefined : "layout.ui.date_tbc",
+          },
+          ...(place ? [{ icon: "pin" as const, label: labels.meta_place, labelKey: "event_detail.labels.meta_place" as const, value: place }] : []),
           // The format label, or the category for an event without a format (the current events).
-          ...(formatLabel ? [{ icon: "spark" as const, label: labels.meta_format, value: formatLabel }] : []),
+          ...(formatLabel
+            ? [
+                {
+                  icon: "spark" as const,
+                  label: labels.meta_format,
+                  labelKey: "event_detail.labels.meta_format" as const,
+                  value: formatLabel,
+                  valueKey: event.format ? (`event_detail.labels.format_${event.format}` as const) : undefined,
+                },
+              ]
+            : []),
         ]}
         aside={upcoming && event.starts_at ? <Countdown startsAt={event.starts_at} labels={countdownLabels(ui)} /> : null}
       />
@@ -82,7 +102,12 @@ export default async function EventPage({ params }: Props) {
       {others.length ? (
         <section className="section" aria-labelledby="others-title">
           <div className="container">
-            <SectionHeading id="others-title" kicker={labels.others_kicker} title={labels.others_title} />
+            <SectionHeading
+              id="others-title"
+              kicker={labels.others_kicker}
+              title={labels.others_title}
+              edit={{ kicker: "event_detail.labels.others_kicker", title: "event_detail.labels.others_title" }}
+            />
             <Stagger className="events-grid">
               {others.map((e) => (
                 <StaggerItem key={e.slug}>

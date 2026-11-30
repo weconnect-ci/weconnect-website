@@ -8,6 +8,7 @@ import { PhotoMosaic } from "@/components/home/PhotoMosaic";
 import { Marquee } from "@/components/motion/Marquee";
 import { CtaBanner } from "@/components/ui/CtaBanner";
 import { getPage, getSite } from "@/lib/api/queries";
+import { ctaKeys } from "@/lib/edit/keys";
 import { pageMetadata } from "@/lib/metadata";
 import { renderSections } from "@/lib/sections";
 import type { Activity } from "@/lib/types";
@@ -31,7 +32,11 @@ export default async function HomePage() {
       {renderSections(page.sections, {
         hero: (content) => <HomeHero content={content} scrollCue={ui.scroll_cue} />,
         marquee: () => (
-          <Marquee items={collections.marquee_items.map((item) => item.text)} className="marquee-orange" />
+          <Marquee
+            items={collections.marquee_items.map((item) => item.text)}
+            keys={collections.marquee_items.map((item) => `marquee_items#${item.id}.text` as const)}
+            className="marquee-orange"
+          />
         ),
         manifesto: (content) => <Manifesto content={content} />,
         mosaic: (content) => <PhotoMosaic content={content} />,
@@ -63,7 +68,7 @@ export default async function HomePage() {
         testimonials: () => null,
         partners: () => null,
         board: () => null,
-        cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} />,
+        cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} edit={ctaKeys("home.cta")} />,
       })}
     </>
   );

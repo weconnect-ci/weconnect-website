@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { photoCount } from "@/components/galleries/GalleryCard";
+import { Editable } from "@/components/edit/Editable";
 import { Reveal } from "@/components/motion/Reveal";
 import { Gallery } from "@/components/ui/Gallery";
 import { Icon } from "@/components/ui/Icon";
@@ -47,6 +48,7 @@ export default async function GalleryPage({ params }: Props) {
         }}
         scrollCue={ui.scroll_cue}
         compact
+        edit={{ kicker: "galleries.hero.kicker", buttons: [{ label: "galleries.list.event_link_label" }] }}
       />
 
       <section className="section" aria-labelledby="gallery-photos-title">
@@ -54,11 +56,15 @@ export default async function GalleryPage({ params }: Props) {
           <Reveal className="gallery-head" y={16}>
             <Link href="/galeries" className="back-link">
               <Icon name="arrow" className="back-link-icon" strokeWidth={2.2} />
-              {back_label}
+              <Editable k="galleries.detail.back_label" value={back_label} />
             </Link>
-            <h2 className="gallery-count" id="gallery-photos-title">
-              {photoCount(gallery.items.length, list)}
-            </h2>
+            <Editable
+              as="h2"
+              className="gallery-count"
+              id="gallery-photos-title"
+              k={gallery.items.length === 1 ? "galleries.list.items_count_one" : "galleries.list.items_count_label"}
+              value={photoCount(gallery.items.length, list)}
+            />
           </Reveal>
           <Gallery
             items={gallery.items}

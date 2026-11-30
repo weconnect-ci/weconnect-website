@@ -2,7 +2,8 @@
 
 import { motion } from "motion/react";
 import type { IconName } from "@/lib/types";
-import { useStill } from "@/components/edit/EditContext";
+import { useEditable, useStill } from "@/components/edit/EditContext";
+import type { EditKey } from "@/lib/edit/registry.gen";
 
 const circle = (cx: number, cy: number, r: number) =>
   `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`;
@@ -53,17 +54,21 @@ const paths: Record<AllIcons, string[]> = {
 };
 
 export function Icon({
-  name,
+  name: source,
   className,
   draw = false,
   strokeWidth = 1.8,
+  edit,
 }: {
   name: AllIcons;
   className?: string;
   /** Draws the strokes when the icon enters the viewport. */
   draw?: boolean;
   strokeWidth?: number;
+  /** Icon zone (`…icon`), annotated and replaced live in edit mode. */
+  edit?: EditKey;
 }) {
+  const [name, attrs] = useEditable(edit, source);
   // Draft mode: rendered in its final state (§8.6).
   const still = useStill();
   return (
@@ -76,8 +81,9 @@ export function Icon({
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      {...attrs}
     >
-      {paths[name].map((d, i) =>
+      {(paths[name] ?? []).map((d, i) =>
         draw ? (
           <motion.path
             key={i}

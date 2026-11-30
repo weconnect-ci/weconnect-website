@@ -1,3 +1,4 @@
+import { EditableLabel } from "@/components/edit/Editable";
 import { Parallax } from "@/components/motion/Parallax";
 import { Reveal } from "@/components/motion/Reveal";
 import { Photo } from "@/components/ui/Photo";
@@ -13,21 +14,24 @@ const slots = [
 /** Three photos drifting at different speeds, each tagged with what it evokes. */
 export function PhotoMosaic({ content }: { content: PageSections["home"]["mosaic"] }) {
   return (
-    <section className="mosaic" aria-label={content.label}>
+    <EditableLabel as="section" className="mosaic" k="home.mosaic.label" value={content.label}>
       <div className="container mosaic-grid">
         {slots.map((slot, i) => {
           const item = content.items[i];
           if (!item) return null;
           return (
             <Parallax key={slot.className} className={slot.className} offset={slot.offset}>
-              <Photo media={item.image} sizes={slot.sizes} />
-              <Reveal className="mosaic-tag" delay={slot.delay} y={16}>
-                {item.tag}
-              </Reveal>
+              <Photo media={item.image} sizes={slot.sizes} edit={`home.mosaic.items.${i}.image`} />
+              <Reveal
+                className="mosaic-tag"
+                delay={slot.delay}
+                y={16}
+                edit={{ key: `home.mosaic.items.${i}.tag`, value: item.tag }}
+              />
             </Parallax>
           );
         })}
       </div>
-    </section>
+    </EditableLabel>
   );
 }

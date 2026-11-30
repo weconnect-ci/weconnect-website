@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Figtree, Syne } from "next/font/google";
 import { draftMode } from "next/headers";
 import { connection } from "next/server";
+import { EditableLink } from "@/components/edit/EditableLink";
 import { EditProvider } from "@/components/edit/EditProvider";
 import { Cursor } from "@/components/layout/Cursor";
 import { Footer } from "@/components/layout/Footer";
@@ -96,9 +97,7 @@ export default async function RootLayout({
 
   const page = (
     <>
-      <a className="skip-link" href="#contenu">
-        {ui.skip_link}
-      </a>
+      <EditableLink className="skip-link" href="#contenu" label={ui.skip_link} labelKey="layout.ui.skip_link" />
       <SmoothScroll />
       <ScrollProgress />
       <Header labels={header} contact={site.contact} logos={logos} />

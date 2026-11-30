@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Editable } from "@/components/edit/Editable";
 import { Icon } from "@/components/ui/Icon";
 import { Photo } from "@/components/ui/Photo";
 import type { AchievementSummary } from "@/lib/types";
@@ -27,10 +28,12 @@ export function ActionCard({
         </div>
         <h3>{achievement.title}</h3>
         <p>{achievement.excerpt}</p>
-        <span className="text-link">
-          {ctaLabel}
-          <Icon name="arrowUpRight" className="text-link-icon" strokeWidth={2.2} />
-        </span>
+        <Editable
+          className="text-link"
+          k="layout.ui.achievement_card_cta"
+          value={ctaLabel}
+          after={<Icon name="arrowUpRight" className="text-link-icon" strokeWidth={2.2} />}
+        />
       </div>
     </Link>
   );

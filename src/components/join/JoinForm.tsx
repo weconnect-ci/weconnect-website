@@ -6,7 +6,9 @@ import { easeOut } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import { fillTemplate } from "@/lib/format";
 import type { ContactSettings, JoinProfile, PageSections, Specialty } from "@/lib/types";
-import { useEditScope, useStill } from "@/components/edit/EditContext";
+import { useEditable, useEditItem, useEditScope, useStill } from "@/components/edit/EditContext";
+import { Editable } from "@/components/edit/Editable";
+import type { EditKey } from "@/lib/edit/registry.gen";
 
 type Status = "idle" | "sent";
 
@@ -52,6 +54,7 @@ export function JoinForm({
   const [profile, setProfile] = useState(profiles[0]?.key ?? "");
   // Edit mode: the form is disabled, its labels stay selectable (§8.6).
   const locked = useEditScope();
+  const [noneLabel, noneAttrs] = useEditable("join.form.specialty_none_label", content.specialty_none_label);
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -84,36 +87,28 @@ export function JoinForm({
   return (
     <div className="join">
       <fieldset className="profiles">
-        <legend className="join-step">
-          <span>01</span> {content.step1_label}
-        </legend>
+        <Editable
+          as="legend"
+          className="join-step"
+          k="join.form.step1_label"
+          value={content.step1_label}
+          before={
+            <>
+              <span>01</span>{" "}
+            </>
+          }
+        />
         <div className="profiles-grid">
           {profiles.map((p, i) => (
-            <motion.label
+            <ProfileOption
               key={p.key}
-              className={`profile-card${profile === p.key ? " is-selected" : ""}`}
-              initial={still ? false : { opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.7, ease: easeOut, delay: i * 0.08 }}
-              whileHover={{ y: -6 }}
-            >
-              <input
-                type="radio"
-                disabled={locked}
-                name="profile"
-                value={p.key}
-                checked={profile === p.key}
-                onChange={() => setProfile(p.key)}
-                className="sr-only"
-              />
-              <Icon name={p.icon} className="icon-md" />
-              <strong>{p.title}</strong>
-              <span>{p.text}</span>
-              <span className="profile-check" aria-hidden="true">
-                <Icon name="check" className="icon-sm" strokeWidth={3} />
-              </span>
-            </motion.label>
+              profile={p}
+              index={i}
+              selected={profile === p.key}
+              locked={locked}
+              still={still}
+              onSelect={() => setProfile(p.key)}
+            />
           ))}
         </div>
       </fieldset>
@@ -155,29 +150,45 @@ export function JoinForm({
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.7, ease: easeOut }}
           >
-            <p className="join-step">
-              <span>02</span> {content.step2_label}
-            </p>
+            <Editable
+              as="p"
+              className="join-step"
+              k="join.form.step2_label"
+              value={content.step2_label}
+              before={
+                <>
+                  <span>02</span>{" "}
+                </>
+              }
+            />
             <div className="form-grid">
-              <Field name="name" locked={locked} label={content.name_label} required autoComplete="name" />
-              <Field name="email" locked={locked} label={content.email_label} type="email" required autoComplete="email" />
-              <Field name="phone" locked={locked} label={content.phone_label} type="tel" autoComplete="tel" />
+              <Field name="name" locked={locked} label={content.name_label} labelKey="join.form.name_label" required autoComplete="name" />
+              <Field
+                name="email"
+                locked={locked}
+                label={content.email_label}
+                labelKey="join.form.email_label"
+                type="email"
+                required
+                autoComplete="email"
+              />
+              <Field name="phone" locked={locked} label={content.phone_label} labelKey="join.form.phone_label" type="tel" autoComplete="tel" />
               <div className="field">
                 <select name="branch" id="branch" defaultValue="" disabled={locked}>
-                  <option value="">{content.specialty_none_label}</option>
+                  <option value="" {...noneAttrs}>
+                    {noneLabel}
+                  </option>
                   {specialties.map((b) => (
                     <option key={b.slug} value={b.title}>
                       {b.title}
                     </option>
                   ))}
                 </select>
-                <label htmlFor="branch" className="is-fixed">
-                  {content.specialty_label}
-                </label>
+                <Editable as="label" htmlFor="branch" className="is-fixed" k="join.form.specialty_label" value={content.specialty_label} />
               </div>
               <div className="field field-full">
                 <textarea name="message" id="message" rows={4} placeholder=" " readOnly={locked} />
-                <label htmlFor="message">{content.message_label}</label>
+                <Editable as="label" htmlFor="message" k="join.form.message_label" value={content.message_label} />
               </div>
             </div>
             {error ? (
@@ -187,13 +198,13 @@ export function JoinForm({
             ) : null}
             <div className="form-foot">
               <button type="submit" className="btn btn-blue" aria-disabled={locked || undefined}>
-                <span className="btn-label">{content.submit_label}</span>
+                <Editable className="btn-label" k="join.form.submit_label" value={content.submit_label} />
                 <span className="btn-arrow" aria-hidden="true">
                   <Icon name="arrow" className="btn-arrow-icon" strokeWidth={2.2} />
                   <Icon name="arrow" className="btn-arrow-icon" strokeWidth={2.2} />
                 </span>
               </button>
-              <p className="form-note">{content.note}</p>
+              <Editable as="p" className="form-note" k="join.form.note" value={content.note} />
             </div>
           </motion.form>
         )}
@@ -209,9 +220,11 @@ function Field({
   required,
   autoComplete,
   locked = false,
+  labelKey,
 }: {
   name: string;
   label: string;
+  labelKey?: EditKey;
   type?: string;
   required?: boolean;
   autoComplete?: string;
@@ -228,10 +241,60 @@ function Field({
         placeholder=" "
         readOnly={locked}
       />
-      <label htmlFor={name}>
-        {label}
-        {required ? <span aria-hidden="true"> *</span> : null}
-      </label>
+      <Editable
+        as="label"
+        htmlFor={name}
+        k={labelKey}
+        value={label}
+        after={required ? <span aria-hidden="true"> *</span> : null}
+      />
     </div>
+  );
+}
+
+/** A profile choice: a `join_profiles` item and its zones (§8.6). */
+function ProfileOption({
+  profile,
+  index,
+  selected,
+  locked,
+  still,
+  onSelect,
+}: {
+  profile: JoinProfile;
+  index: number;
+  selected: boolean;
+  locked: boolean;
+  still: boolean;
+  onSelect: () => void;
+}) {
+  const item = `join_profiles#${profile.id}` as const;
+  const attrs = useEditItem(item);
+  return (
+    <motion.label
+      className={`profile-card${selected ? " is-selected" : ""}`}
+      initial={still ? false : { opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.7, ease: easeOut, delay: index * 0.08 }}
+      whileHover={{ y: -6 }}
+      {...attrs}
+    >
+      <input
+        type="radio"
+        disabled={locked}
+        name="profile"
+        value={profile.key}
+        checked={selected}
+        onChange={onSelect}
+        className="sr-only"
+      />
+      <Icon name={profile.icon} className="icon-md" edit={`${item}.icon`} />
+      <Editable as="strong" k={`${item}.title`} value={profile.title} />
+      <Editable as="span" k={`${item}.text`} value={profile.text} />
+      <span className="profile-check" aria-hidden="true">
+        <Icon name="check" className="icon-sm" strokeWidth={3} />
+      </span>
+    </motion.label>
   );
 }

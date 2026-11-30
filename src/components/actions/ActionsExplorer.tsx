@@ -1,13 +1,14 @@
 "use client";
 
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import Link from "next/link";
 import { useState } from "react";
 import { ActionCard } from "@/components/actions/ActionCard";
 import { easeOut } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import type { AchievementSummary, Category } from "@/lib/types";
-import { useStill } from "@/components/edit/EditContext";
+import { useEditable, useStill } from "@/components/edit/EditContext";
+import { Editable } from "@/components/edit/Editable";
+import { EditableLink } from "@/components/edit/EditableLink";
 
 export type ActionsExplorerLabels = {
   filter_all_label: string;
@@ -39,11 +40,12 @@ export function ActionsExplorer({
   const [filter, setFilter] = useState<string | null>(null);
   const filters = [{ slug: null, name: labels.filter_all_label }, ...categories];
   const visible = filter === null ? achievements : achievements.filter((a) => a.category.slug === filter);
+  const [groupLabel, groupAttrs] = useEditable("achievements.list.filter_group_label", labels.filter_group_label);
 
   return (
     <LayoutGroup>
       {categories.length >= 2 ? (
-        <div className="filters" role="group" aria-label={labels.filter_group_label}>
+        <div className="filters" role="group" aria-label={groupLabel} {...groupAttrs}>
           {filters.map((f) => (
             <button
               key={f.slug ?? "all"}
@@ -55,7 +57,11 @@ export function ActionsExplorer({
               {filter === f.slug ? (
                 <motion.span layoutId="filter-pill" className="filter-pill" transition={{ duration: 0.4, ease: easeOut }} />
               ) : null}
-              <span className="filter-label">{f.name}</span>
+              <Editable
+                className="filter-label"
+                k={f.slug === null ? "achievements.list.filter_all_label" : undefined}
+                value={f.name}
+              />
             </button>
           ))}
         </div>
@@ -82,17 +88,19 @@ export function ActionsExplorer({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: easeOut, delay: 0.1 }}
           >
-            <Link href={labels.next_link_href} className="action-next">
+            <EditableLink href={labels.next_link_href} hrefKey="achievements.list.next_link_href" className="action-next">
               <span className="action-next-icon" aria-hidden="true">
                 <Icon name="plus" className="icon-lg" strokeWidth={1.6} />
               </span>
-              <h3>{labels.next_title}</h3>
-              <p>{labels.next_text}</p>
-              <span className="text-link">
-                {labels.next_link_label}
-                <Icon name="arrowUpRight" className="text-link-icon" strokeWidth={2.2} />
-              </span>
-            </Link>
+              <Editable as="h3" k="achievements.list.next_title" value={labels.next_title} />
+              <Editable as="p" k="achievements.list.next_text" value={labels.next_text} />
+              <Editable
+                className="text-link"
+                k="achievements.list.next_link_label"
+                value={labels.next_link_label}
+                after={<Icon name="arrowUpRight" className="text-link-icon" strokeWidth={2.2} />}
+              />
+            </EditableLink>
           </motion.div>
         </AnimatePresence>
       </motion.div>

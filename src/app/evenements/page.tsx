@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Countdown } from "@/components/events/Countdown";
 import { GalleryCard } from "@/components/galleries/GalleryCard";
 import { countdownLabels, EventCard, eventPlace, eventWhen } from "@/components/events/EventCard";
@@ -11,6 +10,10 @@ import { PageHero } from "@/components/ui/PageHero";
 import { Photo } from "@/components/ui/Photo";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { getEvents, getPage, getSite } from "@/lib/api/queries";
+import { ctaKeys, heroKeys } from "@/lib/edit/keys";
+import { Editable } from "@/components/edit/Editable";
+import { EditableLink } from "@/components/edit/EditableLink";
+import { headingKeys } from "@/lib/edit/keys";
 import { pageMetadata } from "@/lib/metadata";
 import { renderSections, sectionContent } from "@/lib/sections";
 import type { EventSummary, LayoutUi, PageSections } from "@/lib/types";
@@ -59,8 +62,17 @@ function FeaturedEvent({
         <p>{event.excerpt}</p>
         {event.starts_at ? <Countdown startsAt={event.starts_at} labels={countdownLabels(ui)} /> : null}
         <div className="hero-actions">
-          {register ? <ButtonLink href={register}>{content.register_label}</ButtonLink> : null}
-          <ButtonLink href={`/evenements/${event.slug}`} variant="ghost" arrow={false}>
+          {register ? (
+            <ButtonLink href={register} edit={{ label: "events.upcoming.register_label" }}>
+              {content.register_label}
+            </ButtonLink>
+          ) : null}
+          <ButtonLink
+            href={`/evenements/${event.slug}`}
+            variant="ghost"
+            arrow={false}
+            edit={{ label: "events.upcoming.details_label" }}
+          >
             {content.details_label}
           </ButtonLink>
         </div>
@@ -84,7 +96,7 @@ export default async function EventsPage() {
   return (
     <>
       {renderSections(page.sections, {
-        hero: (content) => <PageHero content={content} scrollCue={ui.scroll_cue} />,
+        hero: (content) => <PageHero content={content} scrollCue={ui.scroll_cue} edit={heroKeys("events.hero", content.buttons.length)} />,
         upcoming: (content) => (
           <section className="section" id="a-venir" aria-labelledby="upcoming-title">
             <div className="container">
@@ -93,13 +105,22 @@ export default async function EventsPage() {
                 kicker={content.kicker}
                 title={content.title}
                 accents={content.title_accents}
+                edit={headingKeys("events.upcoming")}
               />
 
               {featured ? (
                 <FeaturedEvent event={featured} content={content} ui={ui} />
               ) : (
-                <EmptyState title={content.empty_title} text={content.empty_text}>
-                  <ButtonLink href={content.empty_button_href} variant="blue">
+                <EmptyState
+                  title={content.empty_title}
+                  text={content.empty_text}
+                  edit={{ title: "events.upcoming.empty_title", text: "events.upcoming.empty_text" }}
+                >
+                  <ButtonLink
+                    href={content.empty_button_href}
+                    variant="blue"
+                    edit={{ label: "events.upcoming.empty_button_label", href: "events.upcoming.empty_button_href" }}
+                  >
                     {content.empty_button_label}
                   </ButtonLink>
                 </EmptyState>
@@ -126,6 +147,7 @@ export default async function EventsPage() {
                 title={content.title}
                 accents={content.title_accents}
                 lead={content.lead}
+                edit={headingKeys("events.past")}
               />
               {past.length ? (
                 <Stagger className="events-grid">
@@ -136,13 +158,22 @@ export default async function EventsPage() {
                   ))}
                 </Stagger>
               ) : (
-                <EmptyState title={content.empty_title} text={content.empty_text} />
+                <EmptyState
+                  title={content.empty_title}
+                  text={content.empty_text}
+                  edit={{ title: "events.past.empty_title", text: "events.past.empty_text" }}
+                />
               )}
               <Reveal className="section-foot" delay={0.1}>
                 <p>
-                  {content.foot_text}{" "}
-                  <Link href={content.foot_link_href}>{content.foot_link_label}</Link>
-                  {content.foot_suffix}
+                  <Editable k="events.past.foot_text" value={content.foot_text} />{" "}
+                  <EditableLink
+                    href={content.foot_link_href}
+                    hrefKey="events.past.foot_link_href"
+                    label={content.foot_link_label}
+                    labelKey="events.past.foot_link_label"
+                  />
+                  <Editable k="events.past.foot_suffix" value={content.foot_suffix} />
                 </p>
               </Reveal>
             </div>
@@ -160,9 +191,16 @@ export default async function EventsPage() {
                     title={content.title}
                     accents={content.title_accents}
                     lead={content.lead}
+                    edit={headingKeys("events.galleries")}
                   />
                   <Reveal className="section-head-actions" delay={0.2}>
-                    <ButtonLink href={content.button_href} variant="outline" arrow={false} magnetic={false}>
+                    <ButtonLink
+                      href={content.button_href}
+                      variant="outline"
+                      arrow={false}
+                      magnetic={false}
+                      edit={{ label: "events.galleries.button_label", href: "events.galleries.button_href" }}
+                    >
                       {content.button_label}
                     </ButtonLink>
                   </Reveal>
@@ -177,7 +215,7 @@ export default async function EventsPage() {
               </div>
             </section>
           ) : null,
-        cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} />,
+        cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} edit={ctaKeys("events.cta")} />,
       })}
     </>
   );

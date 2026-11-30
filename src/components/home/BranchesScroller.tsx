@@ -1,11 +1,14 @@
 "use client";
 
 import { motion, useScroll, useTransform } from "motion/react";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useEditItem } from "@/components/edit/EditContext";
+import { Editable } from "@/components/edit/Editable";
+import { EditableLink } from "@/components/edit/EditableLink";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Icon } from "@/components/ui/Icon";
 import { Photo } from "@/components/ui/Photo";
+import { headingKeys } from "@/lib/edit/keys";
 import { rank } from "@/lib/format";
 import type { HeadingFields, Specialty } from "@/lib/types";
 import { useStill } from "@/components/edit/EditContext";
@@ -77,39 +80,24 @@ export function BranchesScroller({
               title={content.title}
               accents={content.title_accents}
               lead={content.lead}
+              edit={headingKeys("home.specialties")}
             />
-            <p className="hscroll-hint" aria-hidden="true">
-              <Icon name="arrow" className="icon" /> {hint}
-            </p>
+            <Editable
+              as="p"
+              className="hscroll-hint"
+              aria-hidden="true"
+              k="layout.ui.hscroll_hint"
+              value={hint}
+              before={
+                <>
+                  <Icon name="arrow" className="icon" />{" "}
+                </>
+              }
+            />
           </div>
 
           {specialties.map((branch, i) => (
-            <article className="branch-panel" key={branch.slug}>
-              <div className="branch-panel-media">
-                {branch.image ? (
-                  <Photo media={branch.image} sizes="(min-width: 960px) 30rem, 100vw" parallax={0} decorative />
-                ) : null}
-                <span className="branch-panel-index" aria-hidden="true">
-                  {rank(i)}
-                </span>
-                <span className="branch-panel-icon">
-                  <Icon name={branch.icon} className="icon-md" />
-                </span>
-              </div>
-              <div className="branch-panel-body">
-                <h3>{branch.title}</h3>
-                <p>{branch.description}</p>
-                <ul className="chips">
-                  {branch.keywords.map((e) => (
-                    <li key={e}>{e}</li>
-                  ))}
-                </ul>
-                <Link className="text-link" href={`/communaute#${branch.slug}`}>
-                  {linkLabel}
-                  <Icon name="arrowUpRight" className="text-link-icon" strokeWidth={2.2} />
-                </Link>
-              </div>
-            </article>
+            <BranchPanel key={branch.slug} branch={branch} index={i} linkLabel={linkLabel} />
           ))}
         </motion.div>
 
@@ -120,5 +108,49 @@ export function BranchesScroller({
         ) : null}
       </div>
     </section>
+  );
+}
+
+/** One panel of the track: a `specialties` item and its zones (§8.6). */
+function BranchPanel({ branch, index, linkLabel }: { branch: Specialty; index: number; linkLabel: string }) {
+  const item = `specialties#${branch.id}` as const;
+  const attrs = useEditItem(item);
+  return (
+    <article className="branch-panel" {...attrs}>
+      <div className="branch-panel-media">
+        {branch.image ? (
+          <Photo
+            media={branch.image}
+            sizes="(min-width: 960px) 30rem, 100vw"
+            parallax={0}
+            decorative
+            edit={`${item}.image`}
+          />
+        ) : null}
+        <span className="branch-panel-index" aria-hidden="true">
+          {rank(index)}
+        </span>
+        <span className="branch-panel-icon">
+          <Icon name={branch.icon} className="icon-md" edit={`${item}.icon`} />
+        </span>
+      </div>
+      <div className="branch-panel-body">
+        <Editable as="h3" k={`${item}.title`} value={branch.title} />
+        <Editable as="p" k={`${item}.description`} value={branch.description} />
+        <ul className="chips">
+          {branch.keywords.map((e, k) => (
+            <Editable as="li" key={e} k={`${item}.keywords.${k}`} value={e} />
+          ))}
+        </ul>
+        <EditableLink
+          className="text-link"
+          href={`/communaute#${branch.slug}`}
+          label={linkLabel}
+          labelKey="layout.ui.specialty_link"
+        >
+          <Icon name="arrowUpRight" className="text-link-icon" strokeWidth={2.2} />
+        </EditableLink>
+      </div>
+    </article>
   );
 }

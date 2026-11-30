@@ -1,4 +1,5 @@
 import { Positioning } from "@/components/about/Positioning";
+import { Editable } from "@/components/edit/Editable";
 import { Timeline } from "@/components/about/Timeline";
 import { Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { ScrollWords } from "@/components/motion/ScrollWords";
@@ -9,6 +10,7 @@ import { Photo } from "@/components/ui/Photo";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { getPage, getSite } from "@/lib/api/queries";
 import { rank } from "@/lib/format";
+import { ctaKeys, headingKeys, heroKeys } from "@/lib/edit/keys";
 import { pageMetadata } from "@/lib/metadata";
 import { renderSections } from "@/lib/sections";
 
@@ -24,7 +26,7 @@ export default async function AboutPage() {
   return (
     <>
       {renderSections(page.sections, {
-        hero: (content) => <PageHero content={content} scrollCue={site.layout.ui.scroll_cue} />,
+        hero: (content) => <PageHero content={content} scrollCue={site.layout.ui.scroll_cue} edit={heroKeys("about.hero", content.buttons.length)} />,
         story: (content) => (
           <section className="section" aria-labelledby="story-title">
             <div className="container">
@@ -33,6 +35,7 @@ export default async function AboutPage() {
                 kicker={content.kicker}
                 title={content.title}
                 accents={content.title_accents}
+                edit={headingKeys("about.story")}
               />
               <Timeline steps={collections.story_steps} />
             </div>
@@ -46,10 +49,11 @@ export default async function AboutPage() {
                 className="origin-photo-frame"
                 sizes="(min-width: 1280px) 1280px, 100vw"
                 parallax={60}
+                edit="about.origin.image"
               />
               <div className="origin-photo-caption">
-                <h2 id="origin-title">{content.title}</h2>
-                <p>{content.text}</p>
+                <Editable as="h2" id="origin-title" k="about.origin.title" value={content.title} />
+                <Editable as="p" k="about.origin.text" value={content.text} />
               </div>
             </div>
           </section>
@@ -58,11 +62,21 @@ export default async function AboutPage() {
         vision: (content) => (
           <section className="section vision" aria-labelledby="vision-title">
             <div className="container">
-              <h2 className="kicker" id="vision-title">
-                <span className="kicker-line" aria-hidden="true" />
-                {content.kicker}
-              </h2>
-              <ScrollWords className="manifesto-text" accents={content.text_accents} text={content.text} />
+              <Editable
+                as="h2"
+                className="kicker"
+                id="vision-title"
+                k="about.vision.kicker"
+                value={content.kicker}
+                before={<span className="kicker-line" aria-hidden="true" />}
+              />
+              <ScrollWords
+                className="manifesto-text"
+                accents={content.text_accents}
+                text={content.text}
+                editKey="about.vision.text"
+                accentsKey="about.vision.text_accents"
+              />
             </div>
           </section>
         ),
@@ -75,14 +89,15 @@ export default async function AboutPage() {
                 kicker={content.kicker}
                 title={content.title}
                 lead={content.lead}
+                edit={headingKeys("about.mission")}
               />
               <Stagger className="mission-grid" stagger={0.08}>
                 {collections.mission_items.map((item, i) => (
-                  <StaggerItem key={item.id} className="mission-card">
+                  <StaggerItem key={item.id} className="mission-card" editItem={`mission_items#${item.id}`}>
                     <span className="mission-card-index">{rank(i)}</span>
-                    <Icon name={item.icon} className="icon-md" />
-                    <h3>{item.title}</h3>
-                    <p>{item.text}</p>
+                    <Icon name={item.icon} className="icon-md" edit={`mission_items#${item.id}.icon`} />
+                    <Editable as="h3" k={`mission_items#${item.id}.title`} value={item.title} />
+                    <Editable as="p" k={`mission_items#${item.id}.text`} value={item.text} />
                   </StaggerItem>
                 ))}
               </Stagger>
@@ -97,13 +112,14 @@ export default async function AboutPage() {
                 kicker={content.kicker}
                 title={content.title}
                 accents={content.title_accents}
+                edit={headingKeys("about.values")}
               />
               <Stagger as="ul" className="values">
                 {collections.values.map((v, i) => (
-                  <StaggerItem as="li" key={v.id} className="value-row">
+                  <StaggerItem as="li" key={v.id} className="value-row" editItem={`values#${v.id}`}>
                     <span className="value-index">{rank(i)}</span>
-                    <h3>{v.title}</h3>
-                    <p>{v.text}</p>
+                    <Editable as="h3" k={`values#${v.id}.title`} value={v.title} />
+                    <Editable as="p" k={`values#${v.id}.text`} value={v.text} />
                   </StaggerItem>
                 ))}
               </Stagger>
@@ -112,7 +128,7 @@ export default async function AboutPage() {
         ),
         // Board (consigne 13): section not drawn yet, its list is empty today.
         board: () => null,
-        cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} />,
+        cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} edit={ctaKeys("about.cta")} />,
       })}
     </>
   );

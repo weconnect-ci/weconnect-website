@@ -45,6 +45,7 @@ export default async function ActionPage({ params }: Props) {
         }}
         scrollCue={ui.scroll_cue}
         compact
+        edit={{ kicker: "achievement_detail.labels.kicker_prefix" }}
       />
 
       <StoryBody
@@ -53,20 +54,38 @@ export default async function ActionPage({ params }: Props) {
         gallery={achievement.gallery?.items}
         galleryKicker={ui.gallery_kicker}
         lightboxLabels={{ close: ui.lightbox_close, previous: ui.lightbox_previous, next: ui.lightbox_next }}
-        back={{ href: "/actions", label: labels.back_label }}
+        back={{ href: "/actions", label: labels.back_label, editKey: "achievement_detail.labels.back_label" }}
         meta={[
-          { icon: "spark", label: labels.meta_category, value: achievement.category.name },
+          { icon: "spark", label: labels.meta_category, labelKey: "achievement_detail.labels.meta_category", value: achievement.category.name },
           ...(achievement.period_label
-            ? [{ icon: "calendar" as const, label: labels.meta_period, value: achievement.period_label }]
+            ? [
+                {
+                  icon: "calendar" as const,
+                  label: labels.meta_period,
+                  labelKey: "achievement_detail.labels.meta_period" as const,
+                  value: achievement.period_label,
+                },
+              ]
             : []),
-          { icon: "users", label: labels.meta_owner_label, value: labels.meta_owner_value },
+          {
+            icon: "users",
+            label: labels.meta_owner_label,
+            labelKey: "achievement_detail.labels.meta_owner_label",
+            value: labels.meta_owner_value,
+            valueKey: "achievement_detail.labels.meta_owner_value",
+          },
         ]}
       />
 
       {others.length ? (
         <section className="section section-fog" aria-labelledby="others-title">
           <div className="container">
-            <SectionHeading id="others-title" kicker={labels.others_kicker} title={labels.others_title} />
+            <SectionHeading
+              id="others-title"
+              kicker={labels.others_kicker}
+              title={labels.others_title}
+              edit={{ kicker: "achievement_detail.labels.others_kicker", title: "achievement_detail.labels.others_title" }}
+            />
             <Stagger className="actions-grid">
               {others.map((a) => (
                 <StaggerItem key={a.slug}>

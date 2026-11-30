@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Editable } from "@/components/edit/Editable";
 import { Icon } from "@/components/ui/Icon";
 import { Photo } from "@/components/ui/Photo";
 import { dateParts, formatDate, formatTimeRange } from "@/lib/format";
@@ -47,10 +48,10 @@ export function EventCard({ event, labels }: { event: EventSummary; labels: Even
               <span>{parts.month}</span>
             </>
           ) : (
-            <span>{labels.date_tbc}</span>
+            <Editable as="span" k="layout.ui.date_tbc" value={labels.date_tbc} />
           )}
         </span>
-        {upcoming ? <span className="event-status">{labels.badge_upcoming}</span> : null}
+        {upcoming ? <Editable className="event-status" k="layout.ui.badge_upcoming" value={labels.badge_upcoming} /> : null}
       </div>
       <div className="event-card-body">
         {event.category ? <span className="tag">{event.category.name}</span> : null}
@@ -69,10 +70,12 @@ export function EventCard({ event, labels }: { event: EventSummary; labels: Even
           ) : null}
         </ul>
         <p>{event.excerpt}</p>
-        <span className="text-link">
-          {upcoming ? labels.event_card_upcoming_cta : labels.event_card_past_cta}
-          <Icon name="arrowUpRight" className="text-link-icon" strokeWidth={2.2} />
-        </span>
+        <Editable
+          className="text-link"
+          k={upcoming ? "layout.ui.event_card_upcoming_cta" : "layout.ui.event_card_past_cta"}
+          value={upcoming ? labels.event_card_upcoming_cta : labels.event_card_past_cta}
+          after={<Icon name="arrowUpRight" className="text-link-icon" strokeWidth={2.2} />}
+        />
       </div>
     </Link>
   );

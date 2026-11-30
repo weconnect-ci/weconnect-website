@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Editable } from "@/components/edit/Editable";
 import { Icon } from "@/components/ui/Icon";
 import { Photo } from "@/components/ui/Photo";
 import { fillTemplate } from "@/lib/format";
@@ -25,17 +26,19 @@ export function GalleryCard({ gallery, labels }: { gallery: GallerySummary; labe
           {gallery.cover ? (
             <Photo media={gallery.cover} sizes="(min-width: 960px) 33vw, (min-width: 640px) 50vw, 100vw" parallax={0} decorative />
           ) : null}
-          <span className="gallery-card-count">
-            <Icon name="plus" className="icon-sm" strokeWidth={2.4} />
-            {photoCount(gallery.items_count, labels)}
-          </span>
+          <Editable
+            className="gallery-card-count"
+            k={gallery.items_count === 1 ? "galleries.list.items_count_one" : "galleries.list.items_count_label"}
+            value={photoCount(gallery.items_count, labels)}
+            before={<Icon name="plus" className="icon-sm" strokeWidth={2.4} />}
+          />
         </div>
         <h3>{gallery.title}</h3>
         {gallery.description ? <p>{gallery.description}</p> : null}
       </Link>
       {gallery.event ? (
         <Link href={`/evenements/${gallery.event.slug}`} className="text-link gallery-card-event">
-          {labels.event_link_label}
+          <Editable k="galleries.list.event_link_label" value={labels.event_link_label} />
           <span className="sr-only"> : {gallery.event.title}</span>
           <Icon name="arrowUpRight" className="text-link-icon" strokeWidth={2.2} />
         </Link>
