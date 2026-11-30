@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "next lint",
     "test:visual": "playwright test",
-    "test:visual:reference": "playwright test --update-snapshots=all"
+    "test:visual:reference": "playwright test --update-snapshots=all",
+    "gen:contracts": "node scripts/gen-contracts.mjs"
   },
   "dependencies": {
     "@eslint/eslintrc": "^3.3.7",
@@ -27,6 +28,7 @@
     "@types/react-dom": "^19.1.0",
     "eslint": "^9.0.0",
     "eslint-config-next": "^15.5.29",
+    "openapi-typescript": "7.13.0",
     "tailwindcss": "^4.1.13",
     "typescript": "^5.9.0"
   }
