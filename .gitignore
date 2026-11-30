@@ -9,3 +9,7 @@ out/
 dist/
 .vercel/
 *.tsbuildinfo
+.next-build/
+.playwright/
+test-results/
+playwright-report/
