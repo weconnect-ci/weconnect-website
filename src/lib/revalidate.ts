@@ -8,7 +8,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  *   X-WC-Signature: lowercase hex of HMAC-SHA256(REVALIDATE_SECRET, timestamp + "." + raw body)
  *   Body: { "tags": ["page:home", …], "reason": "changeset:42" }
  *
- * 200 { revalidated, now } ; 401 bad signature or timestamp outside ±300 s ; 422 invalid tags.
+ * 200 { revalidated, now } ; 401 bad signature or timestamp outside ±300 s ; 422 invalid tags ;
+ * 413 body larger than 64 KB (C27), refused before it is read in full.
  * Replaying a request is harmless (it only expires a cache): the time window is enough.
  * The secret is never logged nor echoed.
  */
@@ -16,6 +17,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export const TIMESTAMP_WINDOW_SECONDS = 300;
 export const MAX_TAGS = 200;
 export const TAG_PATTERN = /^[a-z0-9:_-]{1,80}$/;
+/** C27: 200 tags of 80 characters weigh about 17 KB; anything above 64 KB is refused unread. */
+export const MAX_BODY_BYTES = 64 * 1024;
 
 const SIGNATURE_PATTERN = /^[0-9a-f]{64}$/;
 const TIMESTAMP_PATTERN = /^[0-9]{1,12}$/;
@@ -63,6 +66,38 @@ export function parseTags(rawBody: string): string[] | null {
   return [...new Set(tags)];
 }
 
+/**
+ * Raw body as text, or `null` as soon as it exceeds `limit` bytes: a declared `Content-Length`
+ * above the limit is refused without reading, and a streamed body is cancelled at the first
+ * chunk that crosses the limit, so that a large body is never buffered.
+ */
+export async function readBodyWithLimit(request: Request, limit = MAX_BODY_BYTES): Promise<string | null> {
+  const declared = request.headers.get("content-length");
+  if (declared !== null && (!/^[0-9]+$/.test(declared) || Number(declared) > limit)) return null;
+  if (!request.body) return "";
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
     status,
@@ -72,7 +107,8 @@ const json = (status: number, body: unknown) =>
 export async function handleRevalidate(request: Request, deps: RevalidateDependencies): Promise<Response> {
   const now = Math.floor(deps.now ? deps.now() : Date.now() / 1000);
   // The raw body is read before any parsing: the signature covers it byte for byte.
-  const rawBody = await request.text();
+  const rawBody = await readBodyWithLimit(request);
+  if (rawBody === null) return json(413, { error: "payload_too_large" });
   const timestamp = request.headers.get("x-wc-timestamp") ?? "";
   const signature = request.headers.get("x-wc-signature") ?? "";
   const secret = deps.secret ?? "";

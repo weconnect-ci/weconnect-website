@@ -2,8 +2,10 @@ import { expect, test } from "@playwright/test";
 import {
   handleRevalidate,
   isValidSignature,
+  MAX_BODY_BYTES,
   MAX_TAGS,
   parseTags,
+  readBodyWithLimit,
   signRevalidation,
   tagExpirer,
   TIMESTAMP_WINDOW_SECONDS,
@@ -142,4 +144,45 @@ test("expires tags with revalidateTag(tag) in Next 15 and revalidateTag(tag, { e
   tagExpirer(15, spy)("page:home");
   tagExpirer(16, spy)("page:about");
   expect(seen).toEqual([["page:home"], ["page:about", { expire: 0 }]]);
+});
+
+test("refuses a body larger than 64 KB with 413, before reading it in full (C27)", async () => {
+  // Exactly 64 KB, signed: accepted.
+  const prefix = JSON.stringify({ tags: ["page:home"], reason: "" });
+  const exact = prefix.replace('"reason":""', `"reason":"${"x".repeat(MAX_BODY_BYTES - prefix.length)}"`);
+  expect(Buffer.byteLength(exact)).toBe(MAX_BODY_BYTES);
+  expect((await call(signedRequest(exact)).response).status).toBe(200);
+
+  // One byte more, signed: refused, nothing revalidated.
+  const tooLarge = exact.replace('"reason":"', '"reason":"x');
+  const refused = call(signedRequest(tooLarge));
+  expect((await refused.response).status).toBe(413);
+  expect(refused.revalidated).toEqual([]);
+
+  // A declared Content-Length above the limit is refused without reading the body.
+  let pulled = 0;
+  const lying = new Request("http://localhost/api/revalidate", {
+    method: "POST",
+    headers: { "Content-Length": String(MAX_BODY_BYTES + 1) },
+    body: new ReadableStream({ pull: (controller) => { pulled++; controller.enqueue(new Uint8Array(16)); } }),
+    duplex: "half",
+  } as RequestInit);
+  expect((await call(lying).response).status).toBe(413);
+  expect(pulled).toBeLessThanOrEqual(1);
+});
+
+test("stops reading a streamed body without Content-Length at the first chunk past 64 KB", async () => {
+  let pulled = 0;
+  const chunk = new Uint8Array(16 * 1024).fill(0x61);
+  const endless = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      pulled++;
+      controller.enqueue(chunk);
+    },
+  });
+  const request = new Request("http://localhost/api/revalidate", { method: "POST", body: endless, duplex: "half" } as RequestInit);
+  expect(await readBodyWithLimit(request)).toBeNull();
+  // 4 chunks reach 64 KB, the 5th crosses it; the stream may pre-pull one more at most.
+  expect(pulled).toBeLessThanOrEqual(6);
+  expect(await readBodyWithLimit(new Request("http://localhost/", { method: "POST", body: "court" }))).toBe("court");
 });
