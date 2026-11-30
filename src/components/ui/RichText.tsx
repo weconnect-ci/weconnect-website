@@ -6,7 +6,9 @@ import { createElement, Fragment, isValidElement, type ReactNode } from "react";
  * `dangerouslySetInnerHTML` (ARCHITECTURE §11.4, defence in depth): the HTML is parsed by
  * html-react-parser and only the backend allow-list survives.
  * - Elements: p, br, strong, em, h2, h3, ul, ol, li, blockquote, and a[href].
- * - Links: https:, mailto: and tel: only, always with rel="noopener noreferrer".
+ * - Links: https:, mailto: and tel:, always with rel="noopener noreferrer"; and internal paths
+ *   (C23): `/…` but never `//…` nor a backslash or a control character, which a browser could
+ *   read as another host.
  * - Every other attribute (style, class, id, on*…) is dropped. An unknown element is unwrapped
  *   (its text is kept); script-like elements are removed with their content.
  */
@@ -19,7 +21,10 @@ const DROPPED = new Set([
   "head", "meta", "link", "base", "img", "picture", "source", "video", "audio", "canvas",
 ]);
 
-const SAFE_HREF = /^(https:\/\/|mailto:|tel:)/i;
+const EXTERNAL_HREF = /^(https:\/\/|mailto:|tel:)/i;
+
+/** `/rejoindre`, `/evenements/gala#programme`: one leading slash, then no slash, backslash or control character. */
+const INTERNAL_HREF = /^\/(?![\/\\])[^\\\u0000-\u001f\u007f\s]*$/;
 
 /**
  * Node kinds are compared by `type`, not `instanceof`: the parser and html-react-parser may load
@@ -31,8 +36,11 @@ const isBlankText = (node: DOMNode) => node.type === "text" && "data" in node &&
 /** Link target if its scheme is allowed, otherwise `null` (the text is kept without a link). */
 export function safeHref(href: string | undefined) {
   const value = href?.trim() ?? "";
-  return SAFE_HREF.test(value) ? value : null;
+  return EXTERNAL_HREF.test(value) || INTERNAL_HREF.test(value) ? value : null;
 }
+
+/** An internal path stays on the site: no `rel`, which only concerns external links. */
+const isInternal = (href: string) => href.startsWith("/");
 
 const options: HTMLReactParserOptions = {
   replace(node) {
@@ -44,6 +52,7 @@ const options: HTMLReactParserOptions = {
     if (name === "br") return <br />;
     if (name === "a") {
       const href = safeHref(node.attribs.href);
+      if (href && isInternal(href)) return <a href={href}>{children}</a>;
       return href ? (
         <a href={href} rel="noopener noreferrer">
           {children}

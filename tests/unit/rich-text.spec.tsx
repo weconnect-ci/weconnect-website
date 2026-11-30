@@ -33,10 +33,21 @@ test("keeps https, mailto and tel links with rel, and turns any other link into 
     '<p><a href="https://weconnect.test/rejoindre" rel="noopener noreferrer">Rejoindre</a></p>',
   );
   expect(render('<p><a href="mailto:contact@example.test">écrire</a> <a href="tel:+2250102030405">appeler</a></p>')).toContain('href="tel:+2250102030405"');
-  for (const href of ["javascript:alert(1)", " JAVASCRIPT:alert(1)", "data:text/html,x", "http://insecure.test", "/relative", "//evil.test"]) {
+  for (const href of ["javascript:alert(1)", " JAVASCRIPT:alert(1)", "data:text/html,x", "http://insecure.test", "relative", "//evil.test"]) {
     expect(render(`<p><a href="${href}">lien</a></p>`), href).toBe("<p>lien</p>");
   }
   expect(safeHref(" https://ok.test ")).toBe("https://ok.test");
+});
+
+test("keeps internal paths (C23) without rel, and refuses what a browser reads as another host", () => {
+  expect(render('<p><a href="/rejoindre">Rejoindre</a></p>')).toBe('<p><a href="/rejoindre">Rejoindre</a></p>');
+  expect(render('<p><a href="/evenements/gala-2027#programme">programme</a></p>')).toBe(
+    '<p><a href="/evenements/gala-2027#programme">programme</a></p>',
+  );
+  expect(safeHref("/")).toBe("/");
+  for (const href of ["//evil.test", "/\\evil.test", "/\\/evil.test", "/\tevil", "/a\nb", "/a b", "\\evil.test", "/a\\b"]) {
+    expect(safeHref(href), JSON.stringify(href)).toBeNull();
+  }
 });
 
 test("styles the first paragraph as the lead and wraps each block", () => {
