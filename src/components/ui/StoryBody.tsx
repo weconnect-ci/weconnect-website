@@ -3,22 +3,10 @@ import type { ReactNode } from "react";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { Gallery, type LightboxLabels } from "@/components/ui/Gallery";
 import { Icon } from "@/components/ui/Icon";
+import { RichText } from "@/components/ui/RichText";
 import type { GalleryItem } from "@/lib/types";
 
 type Meta = { icon: "calendar" | "pin" | "spark" | "users"; label: string; value: string };
-
-const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
-
-/**
- * Wave 1 only: reads the `<p>` blocks of `body_html` as plain text (React escapes it, no HTML is
- * injected). F4 replaces this with `<RichText>` (html-react-parser and the allow-list of §11.4),
- * keeping the first paragraph styled as `story-lead`.
- */
-function paragraphs(html: string) {
-  return Array.from(html.matchAll(/<p>([\s\S]*?)<\/p>/g), (m) =>
-    m[1].replace(/&(amp|lt|gt|quot|#39);/g, (_, name: string) => entities[name]),
-  );
-}
 
 /** Shared body for event and action detail pages: text, facts aside, highlights, gallery. */
 export function StoryBody({
@@ -53,11 +41,16 @@ export function StoryBody({
                 {back.label}
               </Link>
             </Reveal>
-            {paragraphs(bodyHtml).map((p, i) => (
-              <Reveal key={i} delay={i * 0.08}>
-                <p className={i === 0 ? "story-lead" : undefined}>{p}</p>
-              </Reveal>
-            ))}
+            {/* Sanitised HTML through the allow-list of §11.4; the first paragraph is the lead. */}
+            <RichText
+              html={bodyHtml}
+              leadClassName="story-lead"
+              renderBlock={(block, i) => (
+                <Reveal key={i} delay={i * 0.08}>
+                  {block}
+                </Reveal>
+              )}
+            />
             {highlights?.length ? (
               <Stagger as="ul" className="check-list story-highlights">
                 {highlights.map((h) => (
