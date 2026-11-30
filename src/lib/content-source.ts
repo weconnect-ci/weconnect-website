@@ -79,6 +79,7 @@ function media(key: ImageKey): Media {
     placeholder: image.src.blurDataURL ?? null,
     is_low_res: image.src.width < 1080,
     variants: variantsOf(image.src.src, image.src.width),
+    share: null,
   };
 }
 
@@ -93,6 +94,7 @@ const ogCover: Media = {
   placeholder: null,
   is_low_res: false,
   variants: variantsOf(staticSite.ogImage, 1200),
+  share: null,
 };
 
 /* ——— Helpers ——— */

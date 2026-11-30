@@ -19,6 +19,7 @@ const remote: Media = {
     medium: { url: "https://media.example.test/media/2026/11/x/medium.webp", width: 1080 },
     large: { url: "https://media.example.test/media/2026/11/x/large.webp", width: 1280 },
   },
+  share: { url: "https://media.example.test/media/2026/11/x/share.jpg", width: 1200, height: 799 },
 };
 
 const bundled: Media = {
