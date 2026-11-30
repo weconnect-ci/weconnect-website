@@ -42,10 +42,13 @@ Toutes sont lues **à l’exécution**, sauf `NEXT_PUBLIC_SITE_URL` (figée à l
 | `npm start` | Servir le build de production |
 | `npm run lint` | ESLint |
 | `npm run test:unit` | Tests unitaires (régénération, aperçu, pont de l’éditeur, texte riche, médias) |
+| `npm run test:edit` | Mode édition contre un build lancé et son backend : couverture des zones annotées sur chaque page et pont avec l’admin dans un cadre (variables `WC_EDIT_*`, voir `tests/edit/coverage.spec.ts`) |
 | `npm run test:visual` | Parité visuelle contre les captures de référence (build de production, voir `playwright.config.ts`) |
 | `npm run gen:contracts` | Régénère `src/lib/api/schema.d.ts` et `src/lib/edit/registry.gen.ts` depuis `php artisan contracts:export` du backend (`CONTRACTS_DIR`, par défaut `../backend-weconnect/build/contracts`). `-- --check` échoue s’ils ne sont plus à jour |
 
 Les deux fichiers générés ne se modifient jamais à la main.
+
+La CI (`.github/workflows/ci.yml`) lance lint, types, tests unitaires et build à chaque push sur `dev` et sur chaque pull request, sans déployer.
 
 ## Contenu et cache
 
