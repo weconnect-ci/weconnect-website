@@ -1,4 +1,5 @@
 import { ActivityScrolly } from "@/components/activities/ActivityScrolly";
+import { Partners } from "@/components/home/Partners";
 import { Reveal } from "@/components/motion/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
 import { CtaBanner } from "@/components/ui/CtaBanner";
@@ -66,8 +67,8 @@ export default async function ActivitiesPage() {
             </div>
           </section>
         ),
-        // Partners (consigne 13): section not drawn yet, hidden on this page today.
-        partners: () => null,
+        // Hidden on this page at first (Q19); absent while there is no published partner.
+        partners: (content) => <Partners content={content} partners={page.collections.partners ?? []} prefix="activities.partners" />,
         cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} edit={ctaKeys("activities.cta")} />,
       }, page.draftOnly)}
     </>

@@ -42,3 +42,12 @@ export const rank = (index: number) => String(index + 1).padStart(2, "0");
 /** Replaces `{name}` placeholders of a registry text (`{year}`, `{n}`…). */
 export const fillTemplate = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
+
+/** Initials of a name (« Aïcha Koné » → « AK »), for a portrait without photo. */
+export const initials = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toLocaleUpperCase("fr-FR"))
+    .join("");

@@ -15,6 +15,17 @@ export type CoverageRoute = {
   extra?: string[];
   /** Keys (or `page.section`, or `collection#.field`) not shown here, with the reason. */
   exempt?: Record<string, string>;
+  /**
+   * Keys (or `page.section`) shown only with some data: a function of the page data gives the
+   * reason to exempt them, or `null` when they must be there.
+   */
+  when?: Record<string, (data: CoverageData) => string | null>;
+};
+
+/** What the coverage test reads from `GET /pages/{page}`. */
+export type CoverageData = {
+  collections: Record<string, Record<string, unknown>[]>;
+  relations: Record<string, unknown>;
 };
 
 export type CollectionShown = {
@@ -25,16 +36,35 @@ export type CollectionShown = {
   item?: boolean;
   /** Ids actually shown (a reference field), from the section content. */
   ids?: (content: Record<string, unknown>) => number[];
+  /** Item fields not rendered when empty (an optional role, photo or site). */
+  optional?: string[];
 };
 
-const NOT_DRAWN = "section Bureau, Partenaires ou Témoignages : sa liste est vide, elle ne s'affiche pas (consigne 13)";
+const listOf = (data: CoverageData, name: string) => data.collections[name] ?? [];
+
+/** Sections Bureau, Partenaires and Témoignages: absent while their list is empty (§11.10). */
+const EMPTY_HIDES = "liste publique vide : la section ne s'affiche pas (§11.10)";
+const partnersShown = (prefix: string) => ({
+  [prefix]: (data: CoverageData) => (listOf(data, "partners").length ? null : EMPTY_HIDES),
+  [`${prefix}.link_label`]: (data: CoverageData) =>
+    listOf(data, "partners").some((partner) => partner.url) ? null : "aucun partenaire n'a de site : aucun lien à nommer",
+});
+const BOARD_LATER = "section Bureau : pas encore dessinée (elle arrive avec /board, lot F6)";
 const F6 = "formulaire « Rejoindre » branché sur l'API au lot F6 (§13 étape 8)";
 
 export const coverageRoutes: CoverageRoute[] = [
-  { path: "/", page: "home", exempt: { "home.testimonials": NOT_DRAWN, "home.partners": NOT_DRAWN, "home.board": NOT_DRAWN } },
-  { path: "/a-propos", page: "about", exempt: { "about.board": NOT_DRAWN } },
-  { path: "/communaute", page: "community", exempt: { "community.board": NOT_DRAWN } },
-  { path: "/activites", page: "activities", exempt: { "activities.partners": NOT_DRAWN } },
+  {
+    path: "/",
+    page: "home",
+    when: {
+      "home.testimonials": (data) => (listOf(data, "testimonials").length ? null : EMPTY_HIDES),
+      ...partnersShown("home.partners"),
+      "home.board": () => BOARD_LATER,
+    },
+  },
+  { path: "/a-propos", page: "about", exempt: { "about.board": BOARD_LATER } },
+  { path: "/communaute", page: "community", exempt: { "community.board": BOARD_LATER } },
+  { path: "/activites", page: "activities", when: partnersShown("activities.partners") },
   {
     path: "/evenements",
     page: "events",
@@ -128,6 +158,9 @@ export const collectionFields: Record<string, CollectionShown[]> = {
     },
   ],
   "home.mentorship": [{ collection: "mentorship_steps", fields: ["title", "text"] }],
+  "home.testimonials": [{ collection: "testimonials", fields: ["quote", "author_name", "author_role", "photo"], optional: ["author_role", "photo"] }],
+  "home.partners": [{ collection: "partners", fields: ["name", "logo", "url", "description"], optional: ["url", "description"] }],
+  "activities.partners": [{ collection: "partners", fields: ["name", "logo", "url", "description"], optional: ["url", "description"] }],
   "about.story": [{ collection: "story_steps", fields: ["title", "text"] }],
   "about.mission": [{ collection: "mission_items", fields: ["icon", "title", "text"] }],
   "about.values": [{ collection: "values", fields: ["title", "text"] }],

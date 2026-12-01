@@ -39,7 +39,7 @@ async function previewToken(path: string) {
 }
 
 type Section = { key: string; content: Record<string, unknown> };
-type PageData = { sections: Section[]; collections: Record<string, { id: number }[]>; relations: Record<string, unknown> };
+type PageData = { sections: Section[]; collections: Record<string, ({ id: number } & Record<string, unknown>)[]>; relations: Record<string, unknown> };
 
 async function pageData(page: string): Promise<PageData> {
   const response = await fetch(`${env.api}/pages/${page}`, {
@@ -107,6 +107,8 @@ async function missingKeys(route: CoverageRoute, found: Set<string>) {
   const data = await pageData(route.page);
   const missing: string[] = [];
   const exempt = new Set(route.exempt ? Object.keys(route.exempt) : []);
+  // Zones shown only with some data (a list, a site, a LinkedIn profile): exempt otherwise.
+  for (const [key, reason] of Object.entries(route.when ?? {})) if (reason(data) !== null) exempt.add(key);
 
   for (const section of data.sections) {
     if (route.sections && !route.sections.includes(section.key)) continue;
@@ -115,7 +117,8 @@ async function missingKeys(route: CoverageRoute, found: Set<string>) {
       if (exempt.has(key) || exempt.has(prefix)) continue;
       if (!covered(key, found, section.content[key.slice(prefix.length + 1)])) missing.push(key);
     }
-    for (const { collection, fields, item = true, ids } of collectionFields[prefix] ?? []) {
+    if (exempt.has(prefix)) continue;
+    for (const { collection, fields, item = true, ids, optional = [] } of collectionFields[prefix] ?? []) {
       const rows = (data.collections[collection] ?? []).filter((row) => !ids || ids(section.content).includes(row.id));
       for (const row of rows) {
         const itemKey = `${collection}#${row.id}`;
@@ -124,6 +127,7 @@ async function missingKeys(route: CoverageRoute, found: Set<string>) {
           const key = `${itemKey}.${field}`;
           const value = (row as Record<string, unknown>)[field];
           if (exempt.has(`${collection}#.${field}`)) continue;
+          if (optional.includes(field) && (value === null || value === "")) continue;
           if (!found.has(key) && !(Array.isArray(value) && (value.length === 0 || [...found].some((k) => k.startsWith(`${key}.`))))) {
             missing.push(key);
           }

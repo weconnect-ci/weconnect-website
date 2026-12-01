@@ -4,7 +4,9 @@ import { Highlights } from "@/components/home/Highlights";
 import { HomeHero } from "@/components/home/HomeHero";
 import { Manifesto } from "@/components/home/Manifesto";
 import { MentorshipFlow } from "@/components/home/MentorshipFlow";
+import { Partners } from "@/components/home/Partners";
 import { PhotoMosaic } from "@/components/home/PhotoMosaic";
+import { Testimonials } from "@/components/home/Testimonials";
 import { Marquee } from "@/components/motion/Marquee";
 import { CtaBanner } from "@/components/ui/CtaBanner";
 import { getPage, getSite } from "@/lib/api/queries";
@@ -64,9 +66,10 @@ export default async function HomePage() {
             ui={ui}
           />
         ),
-        // Testimonials, partners and board (consigne 13): sections not drawn yet, empty today.
-        testimonials: () => null,
-        partners: () => null,
+        // Each one disappears when its list is empty (§11.10, Q19).
+        testimonials: (content) => <Testimonials content={content} testimonials={collections.testimonials} />,
+        partners: (content) => <Partners content={content} partners={collections.partners} prefix="home.partners" />,
+        // Bureau (Q3): drawn once GET /board exists (lot F6).
         board: () => null,
         cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} edit={ctaKeys("home.cta")} />,
       }, page.draftOnly)}
