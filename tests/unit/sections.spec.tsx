@@ -1,18 +1,55 @@
 import { expect, test } from "@playwright/test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { Board } from "@/components/about/Board";
 import { Partners } from "@/components/home/Partners";
 import { Testimonials } from "@/components/home/Testimonials";
-import type { Partner, PartnersContent, Testimonial } from "@/lib/types";
+import type { BoardContent, BoardMember, Partner, PartnersContent, Testimonial } from "@/lib/types";
 
 /**
- * Sections Partenaires and Témoignages (Q19, consigne 13): rendered from their props
+ * Sections Bureau, Partenaires and Témoignages (Q3, Q19, consigne 13): rendered from their props
  * only, absent when their list is empty (§11.10), no figure, accessible names built from the
  * registry templates. Public HTML: no `data-edit` outside edit mode.
  */
 
 const heading = { kicker: "Le bureau", title: "Les visages derrière We.Connect.", title_accents: ["visages"], lead: "Les alumni qui font vivre l’association." };
 
+const boardContent: BoardContent = { ...heading, linkedin_label: "Profil LinkedIn de {name}" };
 const partnersContent: PartnersContent = { ...heading, kicker: "Partenaires", title: "Ils ouvrent des portes avec nous.", title_accents: ["portes"], link_label: "Site de {name}" };
+
+const member = (overrides: Partial<BoardMember> = {}): BoardMember => ({
+  first_name: "Aïcha",
+  last_name: "Koné",
+  position: { name: "Présidente" },
+  photo: null,
+  job_title: "Data analyst",
+  company: "Studio Plateau",
+  linkedin_url: "https://www.linkedin.com/in/exemple",
+  specialty: { title: "Data & IA" },
+  cohort: { name: "Cohorte 2" },
+  ...overrides,
+});
+
+test("Bureau : rien sans membre, y compris tant que /board n'existe pas", () => {
+  expect(renderToStaticMarkup(<Board content={boardContent} members={undefined} prefix="about.board" />)).toBe("");
+  expect(renderToStaticMarkup(<Board content={boardContent} members={[]} prefix="about.board" />)).toBe("");
+});
+
+test("Bureau : nom, poste, métier, branche et lien LinkedIn nommé par le modèle", () => {
+  const html = renderToStaticMarkup(
+    <Board content={boardContent} members={[member(), member({ first_name: "Yao", last_name: "Kouassi", position: { name: "Trésorier" }, linkedin_url: null, job_title: null, company: null, specialty: null, cohort: null })]} prefix="about.board" />,
+  );
+  expect(html).toContain('aria-labelledby="about-board-title"');
+  expect(html).toContain("Aïcha Koné");
+  expect(html).toContain("Présidente");
+  expect(html).toContain("Data analyst · Studio Plateau");
+  expect(html).toContain("Data &amp; IA · Cohorte 2");
+  expect(html).toContain('href="https://www.linkedin.com/in/exemple"');
+  expect(html).toContain("Profil LinkedIn de Aïcha Koné");
+  // Second member: no link, no empty line, initials instead of a photo.
+  expect(html.match(/member-linkedin"/g)).toHaveLength(1);
+  expect(html).toContain(">YK<");
+  expect(html).not.toContain("data-edit");
+});
 
 const partner = (overrides: Partial<Partner> = {}): Partner => ({
   id: 7,

@@ -7,6 +7,7 @@ import { MentorshipFlow } from "@/components/home/MentorshipFlow";
 import { Partners } from "@/components/home/Partners";
 import { PhotoMosaic } from "@/components/home/PhotoMosaic";
 import { Testimonials } from "@/components/home/Testimonials";
+import { Board } from "@/components/about/Board";
 import { Marquee } from "@/components/motion/Marquee";
 import { CtaBanner } from "@/components/ui/CtaBanner";
 import { getPage, getSite } from "@/lib/api/queries";
@@ -69,8 +70,7 @@ export default async function HomePage() {
         // Each one disappears when its list is empty (§11.10, Q19).
         testimonials: (content) => <Testimonials content={content} testimonials={collections.testimonials} />,
         partners: (content) => <Partners content={content} partners={collections.partners} prefix="home.partners" />,
-        // Bureau (Q3): drawn once GET /board exists (lot F6).
-        board: () => null,
+        board: (content) => <Board content={content} members={relations.board} prefix="home.board" />,
         cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} edit={ctaKeys("home.cta")} />,
       }, page.draftOnly)}
     </>

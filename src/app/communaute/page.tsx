@@ -1,3 +1,4 @@
+import { Board } from "@/components/about/Board";
 import { BranchConstellation } from "@/components/branches/BranchConstellation";
 import { BranchDetail } from "@/components/branches/BranchDetail";
 import { Marquee } from "@/components/motion/Marquee";
@@ -61,8 +62,7 @@ export default async function CommunityPage() {
               flip={i % 2 === 1}
             />
           )),
-        // Board (consigne 13): section not drawn yet, hidden today.
-        board: () => null,
+        board: (content) => <Board content={content} members={page.relations.board} prefix="community.board" />,
         cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} edit={ctaKeys("community.cta")} />,
       }, page.draftOnly)}
     </>

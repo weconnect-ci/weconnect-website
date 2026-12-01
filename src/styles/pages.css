@@ -1270,3 +1270,107 @@ a.contact-card:hover .contact-card-arrow {
     color: rgba(255, 255, 255, 0.85);
   }
 }
+
+/* ——— Bureau (Q3) : des visages et des noms ——— */
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: clamp(1.5rem, 3vw, 2.25rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member-photo {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle at 80% 15%, rgba(26, 107, 181, 0.6), transparent 55%),
+    linear-gradient(160deg, var(--wc-blue-deep), var(--wc-blue-night));
+}
+
+.member-initials {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 5vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--wc-white);
+}
+
+.member-initials::after {
+  content: "";
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--wc-orange);
+}
+
+.member-body {
+  position: relative;
+  padding: 1.1rem 3.5rem 0 0;
+}
+
+.member-position {
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--wc-blue-bright);
+}
+
+.member-name {
+  margin: 0;
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.member-job,
+.member-origin {
+  margin: 0.35rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--wc-muted);
+}
+
+.member-origin {
+  font-size: 0.88rem;
+}
+
+.member-linkedin {
+  position: absolute;
+  top: 1rem;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--wc-line);
+  border-radius: 50%;
+  color: var(--wc-blue);
+  transition: background-color 0.3s var(--ease), color 0.3s var(--ease), border-color 0.3s var(--ease);
+}
+
+.member-linkedin:hover {
+  border-color: var(--wc-blue);
+  background: var(--wc-blue);
+  color: var(--wc-white);
+}
+
+.member-linkedin-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+}

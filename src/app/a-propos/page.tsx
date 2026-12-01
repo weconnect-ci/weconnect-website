@@ -1,3 +1,4 @@
+import { Board } from "@/components/about/Board";
 import { Positioning } from "@/components/about/Positioning";
 import { Editable } from "@/components/edit/Editable";
 import { Timeline } from "@/components/about/Timeline";
@@ -21,7 +22,7 @@ export async function generateMetadata() {
 
 export default async function AboutPage() {
   const [site, page] = await Promise.all([getSite(), getPage("about")]);
-  const { collections } = page;
+  const { collections, relations } = page;
 
   return (
     <>
@@ -126,8 +127,8 @@ export default async function AboutPage() {
             </div>
           </section>
         ),
-        // Board (consigne 13): section not drawn yet, its list is empty today.
-        board: () => null,
+        // Q3: after « Ce qui nous guide », before the call to action; absent while /board is empty.
+        board: (content) => <Board content={content} members={relations.board} prefix="about.board" />,
         cta: (content) => <CtaBanner content={content} tagline={site.identity.tagline} edit={ctaKeys("about.cta")} />,
       }, page.draftOnly)}
     </>

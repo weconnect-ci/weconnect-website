@@ -41,6 +41,7 @@ export type CollectionShown = {
 };
 
 const listOf = (data: CoverageData, name: string) => data.collections[name] ?? [];
+const boardOf = (data: CoverageData) => (Array.isArray(data.relations.board) ? (data.relations.board as Record<string, unknown>[]) : []);
 
 /** Sections Bureau, Partenaires and Témoignages: absent while their list is empty (§11.10). */
 const EMPTY_HIDES = "liste publique vide : la section ne s'affiche pas (§11.10)";
@@ -49,7 +50,11 @@ const partnersShown = (prefix: string) => ({
   [`${prefix}.link_label`]: (data: CoverageData) =>
     listOf(data, "partners").some((partner) => partner.url) ? null : "aucun partenaire n'a de site : aucun lien à nommer",
 });
-const BOARD_LATER = "section Bureau : pas encore dessinée (elle arrive avec /board, lot F6)";
+const boardShown = (prefix: string) => ({
+  [prefix]: (data: CoverageData) => (boardOf(data).length ? null : EMPTY_HIDES),
+  [`${prefix}.linkedin_label`]: (data: CoverageData) =>
+    boardOf(data).some((member) => member.linkedin_url) ? null : "aucun membre n'a de profil LinkedIn",
+});
 const F6 = "formulaire « Rejoindre » branché sur l'API au lot F6 (§13 étape 8)";
 
 export const coverageRoutes: CoverageRoute[] = [
@@ -59,11 +64,11 @@ export const coverageRoutes: CoverageRoute[] = [
     when: {
       "home.testimonials": (data) => (listOf(data, "testimonials").length ? null : EMPTY_HIDES),
       ...partnersShown("home.partners"),
-      "home.board": () => BOARD_LATER,
+      ...boardShown("home.board"),
     },
   },
-  { path: "/a-propos", page: "about", exempt: { "about.board": BOARD_LATER } },
-  { path: "/communaute", page: "community", exempt: { "community.board": BOARD_LATER } },
+  { path: "/a-propos", page: "about", when: boardShown("about.board") },
+  { path: "/communaute", page: "community", when: boardShown("community.board") },
   { path: "/activites", page: "activities", when: partnersShown("activities.partners") },
   {
     path: "/evenements",
