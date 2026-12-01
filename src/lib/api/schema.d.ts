@@ -37,6 +37,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Membres du bureau affichés sur le site, dans l'ordre d'affichage
+         * @description Seuls les membres du bureau affichés, avec leur consentement, actifs, non supprimés et dont
+         *     le poste est actif reviennent (§11.10). Aucune donnée de contact.
+         */
+        get: operations["v1.board.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/collections/{name}": {
         parameters: {
             query?: never;
@@ -142,6 +163,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/membership-applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enregistre une demande d'adhésion
+         * @description Réponse 201 `{ data: { received: true } }`, sans dédoublonnage visible. Erreurs : 422
+         *     `validation_failed` (erreurs par champ, au tutoiement), 429 `too_many_requests` avec
+         *     `Retry-After` (3 par minute et par IP, 5 par jour et par e-mail).
+         */
+        post: operations["v1.membership-applications.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pages/{page}": {
         parameters: {
             query?: never;
@@ -231,6 +274,7 @@ export interface components {
                 }[];
             } | null;
             highlights: string[];
+            id: number;
             link: {
                 label: string;
                 url: string;
@@ -253,6 +297,7 @@ export interface components {
             };
             cover: components["schemas"]["Media"] | null;
             excerpt: string;
+            id: number;
             period_label: string | null;
             slug: string;
             sort_date: string | null;
@@ -272,6 +317,28 @@ export interface components {
             /** @description Message en français, affichable. */
             message: string;
         };
+        /** ApplicationReceivedResource */
+        ApplicationReceivedResource: {
+            received: boolean;
+        };
+        /** BoardResource */
+        BoardResource: {
+            cohort: {
+                name: string;
+            } | null;
+            company: string | null;
+            first_name: string;
+            job_title: string | null;
+            last_name: string;
+            linkedin_url: string | null;
+            photo: components["schemas"]["Media"] | null;
+            position: {
+                name: string;
+            };
+            specialty: {
+                title: string;
+            } | null;
+        }[];
         /** CollectionItemsResource */
         CollectionItemsResource: {
             [key: string]: unknown;
@@ -310,6 +377,7 @@ export interface components {
                 taken_on: string | null;
                 title: string;
             }[];
+            id: number;
             is_featured: boolean;
             map_url: string | null;
             price_from: number | null;
@@ -360,6 +428,7 @@ export interface components {
             excerpt: string;
             /** @enum {string|null} */
             format: "in_person" | "online" | "hybrid" | null;
+            id: number;
             is_featured: boolean;
             price_from: number | null;
             registration: {
@@ -381,6 +450,7 @@ export interface components {
         /** FreePageResource */
         FreePageResource: {
             content_html: string;
+            id: number;
             seo: {
                 meta_description: string | null;
                 meta_title: string | null;
@@ -398,6 +468,7 @@ export interface components {
                 slug: string;
                 title: string;
             } | null;
+            id: number;
             items: {
                 caption: string | null;
                 media: components["schemas"]["Media"];
@@ -415,6 +486,7 @@ export interface components {
                 slug: string;
                 title: string;
             } | null;
+            id: number;
             items_count: number;
             slug: string;
             taken_on: string | null;
@@ -546,6 +618,34 @@ export interface components {
                 [key: string]: string | null;
             };
         };
+        /**
+         * StoreMembershipApplicationRequest
+         * @description Formulaire « Rejoindre » (POST /api/v1/membership-applications, §6.4), appelé par le navigateur
+         *     sans jeton : CORS, limite « application » (3/min par IP, 5/jour par e-mail), champ piège
+         *     « website » et consentement obligatoire (§6.2).
+         *
+         *     Champs (JSON) : join_profile (clé d'un profil visible), first_name, last_name, email, phone
+         *     (obligatoire, Q21), specialty_id et cohort_id (facultatifs ; la cohorte suit la spécialité),
+         *     message (2 000 caractères au plus), consent (accepté), website (doit rester vide).
+         *
+         *     Champ piège rempli : aucune règle n'est appliquée et la demande n'est pas enregistrée ; la
+         *     réponse est la même qu'un succès (rien n'est révélé au robot). Les messages tutoient (§12.1).
+         */
+        StoreMembershipApplicationRequest: {
+            cohort_id?: number | null;
+            /** @enum {unknown} */
+            consent: "yes" | "on" | "1" | 1 | "true" | true;
+            /** Format: email */
+            email: string;
+            first_name: string;
+            join_profile: string;
+            last_name: string;
+            message?: string | null;
+            phone: string;
+            specialty_id?: number | null;
+            /** @description Champ piège : rempli, la demande n'arrive jamais jusqu'ici (aucune règle appliquée). */
+            website?: string | null;
+        };
     };
     responses: {
         /** @description Validation error */
@@ -663,6 +763,61 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["AchievementDetailResource"];
+                    };
+                };
+            };
+            /** @description Jeton serveur absent ou faux (unauthenticated), ou jeton d’aperçu expiré ou invalide (preview_expired). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Jeton d’aperçu valide, mais permission retirée (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.board.index": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Jeton d'aperçu (JWT HS256, §8.3), envoyé par le serveur Next en mode brouillon. Revérifié à chaque appel : le lot du titulaire est superposé au contenu publié, une fiche non publiée est servie par son slug, et la réponse porte Cache-Control: no-store. Absent ou vide : contenu publié seul. */
+                "X-WC-Preview"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `BoardResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BoardResource"];
                     };
                 };
             };
@@ -1048,6 +1203,45 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.membership-applications.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreMembershipApplicationRequest"];
+            };
+        };
+        responses: {
+            /** @description `ApplicationReceivedResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ApplicationReceivedResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

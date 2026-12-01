@@ -5,7 +5,7 @@
 export const REGISTRY_SCHEMA = 1;
 
 /** Fingerprint of the registry, sent by the site in the `ready` message of edit mode (§6.7, §8.4). */
-export const REGISTRY_HASH = "sha256:6ee9e96db3ad4887b0bd3cc8f2c418aab28dffdb954f2fda9c491ca400e21be4";
+export const REGISTRY_HASH = "sha256:fff23a509d7ea87d188209ccea7b9bc31e0afc1cdbe73272fe2d37e6b4f7311b";
 
 export const ICON_NAMES = [
   "shield",
