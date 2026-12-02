@@ -75,6 +75,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/documents/receipt/{reference}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reçu PDF (URL signée de 30 minutes) */
+        get: operations["v1.documents.receipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events": {
         parameters: {
             query?: never;
@@ -202,6 +219,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/payments/{reference}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * « Vérifier maintenant » (page de retour)
+         * @description Même réponse que le statut. Un paiement encore en attente est vérifié auprès de Jèko par le
+         *     prochain passage du rapprochement (dans la minute) : la page de retour ne règle rien. Erreurs :
+         *     404 `payment_not_found`, 429 (6 par minute et par référence).
+         */
+        post: operations["v1.payments.refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/{reference}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Nouvelle tentative de paiement (« Réessayer »)
+         * @description Une nouvelle référence, pour le même objet payé, avec le moyen de paiement choisi. 201
+         *     `{ reference, redirect_url, confirmation }`. Erreurs : 404 `payment_not_found`, 409
+         *     `retry_not_allowed` (déjà payé, inscription expirée ou confirmée, échéance soldée), 502
+         *     `payment_provider_unavailable` (Jèko n'a pas créé la demande), 503 `payments_disabled`,
+         *     429 (5 par 10 minutes et par référence).
+         */
+        post: operations["v1.payments.retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/{reference}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Statut d'un paiement, pour la page /paiement/retour
+         * @description Lecture seule, `Cache-Control: no-store`. La page de retour ne prouve rien : elle interroge
+         *     cet endpoint toutes les 2 secondes pendant 60 secondes. Erreur : 404 `payment_not_found`.
+         */
+        get: operations["v1.payments.status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * « Vérifier un paiement »
+         * @description Référence seule : `{ payment }`. Référence et téléphone qui correspondent : `{ payments }`,
+         *     l'historique lié à ce téléphone. Référence inconnue ou téléphone faux : la même 404
+         *     `payment_not_found`.
+         */
+        post: operations["v1.payments.verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/preview/session": {
         parameters: {
             query?: never;
@@ -246,6 +352,30 @@ export interface paths {
         get: operations["v1.sitemap.show"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/jeko": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Notification de Jèko (TRANSACTION_COMPLETED)
+         * @description Le corps brut est signé : en-tête `Jeko-Signature` = HMAC-SHA256 hexadécimal du corps, avec
+         *     le secret du webhook ; en-tête `Jeko-Event` = type d'événement. Réponses : 200
+         *     `{ status: "accepted" | "already_processed" | "ignored" }`, 401 `invalid_signature`, 413
+         *     `payload_too_large`. La notification est journalisée puis traitée en file ; le paiement
+         *     n'est réglé qu'après relecture de la demande chez Jèko.
+         */
+        post: operations["v1.webhooks.jeko"];
         delete?: never;
         options?: never;
         head?: never;
@@ -309,7 +439,7 @@ export interface components {
          */
         ApiError: {
             /** @enum {string} */
-            code: "unauthenticated" | "preview_expired" | "invalid_signature" | "forbidden" | "not_found" | "member_not_found" | "payment_not_found" | "method_not_allowed" | "registration_closed" | "sold_out" | "ticket_unavailable" | "already_registered" | "ineligible" | "retry_not_allowed" | "due_not_payable" | "conflict" | "validation_failed" | "unknown_zone" | "too_many_requests" | "server_error" | "payment_provider_unavailable" | "payments_disabled";
+            code: "unauthenticated" | "preview_expired" | "invalid_signature" | "forbidden" | "not_found" | "member_not_found" | "payment_not_found" | "method_not_allowed" | "registration_closed" | "sold_out" | "ticket_unavailable" | "already_registered" | "ineligible" | "retry_not_allowed" | "due_not_payable" | "conflict" | "payload_too_large" | "validation_failed" | "unknown_zone" | "too_many_requests" | "server_error" | "payment_provider_unavailable" | "payments_disabled";
             /** @description Présent seulement pour une erreur 422 : messages par champ. */
             errors?: {
                 [key: string]: string[];
@@ -566,6 +696,42 @@ export interface components {
                 og_image: components["schemas"]["Media"] | null;
             };
         };
+        /** PaymentAttemptResource */
+        PaymentAttemptResource: {
+            /** @enum {string} */
+            confirmation: "redirect" | "ussd";
+            redirect_url: string | null;
+            reference: string;
+        };
+        /**
+         * PaymentMethod
+         * @description Moyens de paiement mobile proposés par Jèko (fiche §2, SPEC §4.2). « jeko » et « pi » existent chez Jèko mais ne sont pas proposés.
+         * @enum {string}
+         */
+        PaymentMethod: "wave" | "orange" | "mtn" | "moov" | "djamo";
+        /** PaymentStatusResource */
+        PaymentStatusResource: {
+            amount: number;
+            /** @constant */
+            currency: "XOF";
+            documents: {
+                receipt_url: string | null;
+                ticket_url: string | null;
+            };
+            expires_at: string | null;
+            payable: {
+                label: string;
+                type: string;
+            };
+            reference: string;
+            registration: {
+                reference: string | null;
+                status: string | null;
+            } | null;
+            retry_allowed: boolean;
+            /** @enum {string} */
+            status: "pending" | "success" | "failed" | "cancelled";
+        };
         /** PreviewSessionResource */
         PreviewSessionResource: {
             changeset: {
@@ -576,6 +742,14 @@ export interface components {
             user: {
                 name: string;
             };
+        };
+        /**
+         * RetryPaymentRequest
+         * @description « Réessayer » (POST /payments/{reference}/retry, §6.4) : le moyen de paiement de la nouvelle
+         *     tentative (wave, orange, mtn, moov ou djamo). Aucun montant : le serveur prend le montant dû.
+         */
+        RetryPaymentRequest: {
+            payment_method: components["schemas"]["PaymentMethod"];
         };
         /** SitemapResource */
         SitemapResource: {
@@ -645,6 +819,55 @@ export interface components {
             specialty_id?: number | null;
             /** @description Champ piège : rempli, la demande n'arrive jamais jusqu'ici (aucune règle appliquée). */
             website?: string | null;
+        };
+        /** VerifiedPaymentHistoryResource */
+        VerifiedPaymentHistoryResource: {
+            payments: {
+                amount: number;
+                /** @enum {string} */
+                channel: "jeko" | "cash" | "bank_transfer" | "other";
+                /** @constant */
+                currency: "XOF";
+                label: string;
+                paid_at: string | null;
+                /** @enum {string|null} */
+                payment_method: "wave" | "orange" | "mtn" | "moov" | "djamo" | null;
+                reference: string;
+                /** @enum {string} */
+                status: "pending" | "success" | "failed" | "cancelled";
+            }[];
+        };
+        /** VerifiedPaymentResource */
+        VerifiedPaymentResource: {
+            payment: {
+                amount: number;
+                /** @enum {string} */
+                channel: "jeko" | "cash" | "bank_transfer" | "other";
+                /** @constant */
+                currency: "XOF";
+                label: string;
+                paid_at: string | null;
+                /** @enum {string|null} */
+                payment_method: "wave" | "orange" | "mtn" | "moov" | "djamo" | null;
+                reference: string;
+                /** @enum {string} */
+                status: "pending" | "success" | "failed" | "cancelled";
+            };
+        };
+        /**
+         * VerifyPaymentRequest
+         * @description « Vérifier un paiement » (POST /payments/verify, §6.4) : la référence (WCP-…), et le téléphone
+         *     pour l'historique. Limites « payment-verify » : 10 par minute et 60 par heure et par IP, 20 par
+         *     heure et par référence.
+         */
+        VerifyPaymentRequest: {
+            phone?: string | null;
+            reference: string;
+        };
+        /** WebhookAckResource */
+        WebhookAckResource: {
+            /** @enum {string} */
+            status: "accepted" | "already_processed" | "ignored";
         };
     };
     responses: {
@@ -894,6 +1117,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.documents.receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
                 };
             };
             /** @description Too many requests */
@@ -1313,6 +1569,164 @@ export interface operations {
             };
         };
     };
+    "v1.payments.refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `PaymentStatusResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PaymentStatusResource"];
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.payments.retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetryPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description `PaymentAttemptResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PaymentAttemptResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.payments.status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `PaymentStatusResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PaymentStatusResource"];
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.payments.verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyPaymentRequest"];
+            };
+        };
+        responses: {
+            /**
+             * @description `VerifiedPaymentResource`
+             *
+             *     `VerifiedPaymentHistoryResource`
+             */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["VerifiedPaymentResource"];
+                    } | {
+                        data: components["schemas"]["VerifiedPaymentHistoryResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.preview.session": {
         parameters: {
             query?: never;
@@ -1472,6 +1886,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.webhooks.jeko": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `WebhookAckResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAckResource"];
                 };
             };
             /** @description Too many requests */
