@@ -126,7 +126,8 @@
     align-items: flex-start;
   }
 
-  .story-facts {
+  .story-facts,
+  .event-tickets {
     padding: 1.25rem;
   }
 

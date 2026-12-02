@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Countdown } from "@/components/events/Countdown";
 import { countdownLabels, EventCard, eventPlace, eventWhen } from "@/components/events/EventCard";
+import { TicketList } from "@/components/events/TicketList";
+import { Editable } from "@/components/edit/Editable";
+import { Icon } from "@/components/ui/Icon";
 import { Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { PageHero } from "@/components/ui/PageHero";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -37,13 +40,15 @@ export default async function EventPage({ params }: Props) {
   const { ui } = site.layout;
   const labels = sectionContent(template, "labels");
   const upcoming = event.temporal === "upcoming";
+  // Cancelled (contract backend F7 §8): « Annulé », no registration, no tariff, no countdown.
+  const cancelled = event.status === "cancelled";
   const others = all.filter((e) => e.slug !== event.slug).slice(0, 3);
   const structuredData = eventJsonLd(event, site);
   const when = eventWhen(event, ui.date_tbc);
   const place = eventPlace(event);
   const register =
-    upcoming && event.registration.mode === "external" ? event.registration.external_url : null;
-  const status = upcoming ? labels.kicker_upcoming : labels.kicker_past;
+    upcoming && !cancelled && event.registration.mode === "external" ? event.registration.external_url : null;
+  const status = cancelled ? ui.cancelled_badge : upcoming ? labels.kicker_upcoming : labels.kicker_past;
   const formatLabel = event.format
     ? { in_person: labels.format_in_person, online: labels.format_online, hybrid: labels.format_hybrid }[event.format]
     : (event.category?.name ?? null);
@@ -63,7 +68,11 @@ export default async function EventPage({ params }: Props) {
         scrollCue={ui.scroll_cue}
         compact
         edit={{
-          kicker: upcoming ? "event_detail.labels.kicker_upcoming" : "event_detail.labels.kicker_past",
+          kicker: cancelled
+            ? "layout.ui.cancelled_badge"
+            : upcoming
+              ? "event_detail.labels.kicker_upcoming"
+              : "event_detail.labels.kicker_past",
           buttons: [{ label: "event_detail.labels.register_label" }],
         }}
       />
@@ -71,6 +80,17 @@ export default async function EventPage({ params }: Props) {
       <StoryBody
         bodyHtml={event.body_html}
         back={{ href: "/evenements", label: labels.back_label, editKey: "event_detail.labels.back_label" }}
+        notice={
+          cancelled ? (
+            <div className="event-cancelled" role="note">
+              <Icon name="alert" className="event-cancelled-icon" />
+              <div>
+                <Editable as="strong" k="layout.ui.cancelled_badge" value={ui.cancelled_badge} />
+                <Editable as="p" k="event_detail.labels.cancelled_notice" value={labels.cancelled_notice} />
+              </div>
+            </div>
+          ) : null
+        }
         gallery={event.galleries.flatMap((g) => g.items)}
         galleryKicker={ui.gallery_kicker}
         lightboxLabels={{ close: ui.lightbox_close, previous: ui.lightbox_previous, next: ui.lightbox_next }}
@@ -96,7 +116,14 @@ export default async function EventPage({ params }: Props) {
               ]
             : []),
         ]}
-        aside={upcoming && event.starts_at ? <Countdown startsAt={event.starts_at} labels={countdownLabels(ui)} /> : null}
+        aside={
+          cancelled ? null : (
+            <>
+              <TicketList tickets={event.ticket_types} />
+              {upcoming && event.starts_at ? <Countdown startsAt={event.starts_at} labels={countdownLabels(ui)} /> : null}
+            </>
+          )
+        }
       />
 
       {others.length ? (

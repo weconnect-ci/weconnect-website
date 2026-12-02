@@ -26,6 +26,7 @@ export function StoryBody({
   galleryKicker,
   lightboxLabels,
   back,
+  notice,
   aside,
 }: {
   /** Sanitised HTML served by the API (`body_html`). */
@@ -37,6 +38,8 @@ export function StoryBody({
   galleryKicker: string;
   lightboxLabels: LightboxLabels;
   back: { href: string; label: string; editKey?: EditKey };
+  /** Shown above the text (cancelled event). */
+  notice?: ReactNode;
   aside?: ReactNode;
 }) {
   return (
@@ -50,6 +53,7 @@ export function StoryBody({
                 <Editable k={back.editKey} value={back.label} />
               </Link>
             </Reveal>
+            {notice ? <Reveal y={12}>{notice}</Reveal> : null}
             {/* Sanitised HTML through the allow-list of §11.4; the first paragraph is the lead. */}
             <RichText
               html={bodyHtml}

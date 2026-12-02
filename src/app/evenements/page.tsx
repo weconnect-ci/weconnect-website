@@ -1,6 +1,7 @@
 import { Countdown } from "@/components/events/Countdown";
 import { GalleryCard } from "@/components/galleries/GalleryCard";
 import { countdownLabels, EventCard, eventPlace, eventWhen } from "@/components/events/EventCard";
+import { priceFromLabel } from "@/components/events/TicketList";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
 import { CtaBanner } from "@/components/ui/CtaBanner";
@@ -39,6 +40,7 @@ function FeaturedEvent({
   const when = eventWhen(event, ui.date_tbc);
   const place = eventPlace(event);
   const register = registrationUrl(event);
+  const price = priceFromLabel(event.price_from);
 
   return (
     <Reveal className="featured-event">
@@ -48,15 +50,24 @@ function FeaturedEvent({
       <div className="featured-event-body">
         {event.category ? <span className="tag tag-light">{event.category.name}</span> : null}
         <h3>{event.title}</h3>
+        {/* Each fact keeps its icon on its line when the meta wraps. */}
         <p className="featured-event-meta">
-          <Icon name="calendar" className="icon-sm" />
-          {when.date}
-          {when.time ? ` · ${when.time}` : ""}
+          <span className="featured-event-fact">
+            <Icon name="calendar" className="icon-sm" />
+            {when.date}
+            {when.time ? ` · ${when.time}` : ""}
+          </span>
           {place ? (
-            <>
+            <span className="featured-event-fact">
               <Icon name="pin" className="icon-sm" />
               {place}
-            </>
+            </span>
+          ) : null}
+          {price ? (
+            <span className="featured-event-fact">
+              <Icon name="ticket" className="icon-sm" />
+              {price}
+            </span>
           ) : null}
         </p>
         <p>{event.excerpt}</p>

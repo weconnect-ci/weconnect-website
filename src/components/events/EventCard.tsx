@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Editable } from "@/components/edit/Editable";
 import { Icon } from "@/components/ui/Icon";
 import { Photo } from "@/components/ui/Photo";
+import { priceFromLabel } from "@/components/events/TicketList";
 import { dateParts, formatDate, formatTimeRange } from "@/lib/format";
 import type { EventSummary, LayoutUi } from "@/lib/types";
 
@@ -34,6 +35,8 @@ export function EventCard({ event, labels }: { event: EventSummary; labels: Even
   const upcoming = event.temporal === "upcoming";
   const when = eventWhen(event, labels.date_tbc);
   const place = eventPlace(event);
+  // « À partir de … » (contract backend F7 §8), for an upcoming event with a tariff on sale.
+  const price = upcoming ? priceFromLabel(event.price_from) : null;
 
   return (
     <Link href={`/evenements/${event.slug}`} className="event-card">
@@ -66,6 +69,12 @@ export function EventCard({ event, labels }: { event: EventSummary; labels: Even
             <li>
               <Icon name="pin" className="icon-sm" />
               {place}
+            </li>
+          ) : null}
+          {price ? (
+            <li className="event-meta-price">
+              <Icon name="ticket" className="icon-sm" />
+              {price}
             </li>
           ) : null}
         </ul>

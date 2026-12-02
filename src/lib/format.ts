@@ -51,3 +51,8 @@ export const initials = (name: string) =>
     .slice(0, 2)
     .map((word) => word.charAt(0).toLocaleUpperCase("fr-FR"))
     .join("");
+
+const fcfa = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
+
+/** « 5 000 F CFA » (francs CFA, sans décimales, espaces insécables). */
+export const formatFcfa = (amount: number) => `${fcfa.format(amount)} F CFA`;
