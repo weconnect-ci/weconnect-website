@@ -19,7 +19,9 @@ type AllIcons =
   | "check"
   | "ticket"
   | "clock"
+  | "smartphone"
   | "alert"
+  | "cross"
   | SocialNetwork;
 
 /** Networks of the `social` settings, shown in the footer when filled. */
@@ -49,7 +51,9 @@ const paths: Record<AllIcons, string[]> = {
   check: ["M5 12.5l4.5 4.5L19 7.5"],
   ticket: ["M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2.5a1.5 1.5 0 0 0 0 3V16a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2.5a1.5 1.5 0 0 0 0-3z", "M14.5 7v2", "M14.5 11v2", "M14.5 15v2"],
   clock: [circle(12, 12, 9), "M12 7v5l3 2"],
+  smartphone: ["M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2z", "M11 18.5h2"],
   alert: [circle(12, 12, 9), "M12 7.5v5.5", "M12 16.5h.01"],
+  cross: ["M6 6l12 12", "M18 6L6 18"],
   // Outline marks of the social networks, drawn with the same stroke as the other icons.
   facebook: ["M14.5 21v-7.5H17l.5-3h-3V8.6c0-.9.4-1.6 1.7-1.6H18V4.3a17 17 0 0 0-2.4-.2c-2.5 0-4.1 1.5-4.1 4.2v2.2H9v3h2.5V21"],
   linkedin: ["M4 4.5h16v15H4z", "M8 10.5V16", "M8 7.6v.1", "M11.5 16v-5.5", "M11.5 13c0-1.6 1-2.6 2.3-2.6s2.2.9 2.2 2.6V16"],

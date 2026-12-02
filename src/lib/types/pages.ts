@@ -261,6 +261,23 @@ export type PageSections = {
   not_found: {
     hero: PageHeroContent;
   };
+  /** `/paiement/retour` (§13 step 10): one text per state of the payment. */
+  payment_return: {
+    states: {
+      pending_title: string;
+      pending_text: string;
+      success_title: string;
+      success_text: string;
+      ticket_button: string;
+      receipt_button: string;
+      failed_title: string;
+      failed_text: string;
+      retry_label: string;
+      expired_title: string;
+      expired_text: string;
+      back_label: string;
+    };
+  };
 };
 
 export type PageKey = keyof PageSections;
@@ -294,6 +311,7 @@ export type PageCollections = {
   join: { join_profiles: JoinProfile[]; faqs: Faq[]; specialties: Specialty[]; cohorts: Cohort[] };
   galleries: Record<string, never>;
   not_found: Record<string, never>;
+  payment_return: Record<string, never>;
 };
 
 type NoRelations = Record<string, never>;
@@ -314,6 +332,7 @@ export type PageRelations = {
   join: NoRelations;
   galleries: NoRelations;
   not_found: NoRelations;
+  payment_return: NoRelations;
 };
 
 export type PageData<K extends PageKey> = {
