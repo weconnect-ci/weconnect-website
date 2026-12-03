@@ -5,7 +5,7 @@
 export const REGISTRY_SCHEMA = 1;
 
 /** Fingerprint of the registry, sent by the site in the `ready` message of edit mode (§6.7, §8.4). */
-export const REGISTRY_HASH = "sha256:fff23a509d7ea87d188209ccea7b9bc31e0afc1cdbe73272fe2d37e6b4f7311b";
+export const REGISTRY_HASH = "sha256:f423a1a9f161a990830c1e578223788ebfa9eafe31a241ab0ded99492b050ea3";
 
 export const ICON_NAMES = [
   "shield",
@@ -275,6 +275,12 @@ export type EditKey =
   | "event_detail.labels.format_in_person"
   | "event_detail.labels.format_online"
   | "event_detail.labels.format_hybrid"
+  | "event_detail.labels.tickets_title"
+  | "event_detail.labels.tickets_note"
+  | "event_detail.labels.eligibility_everyone"
+  | "event_detail.labels.eligibility_alumni"
+  | "event_detail.labels.eligibility_members"
+  | "event_detail.labels.sales_until"
   | "event_detail.registration.title"
   | "event_detail.registration.intro"
   | "event_detail.registration.first_name"
@@ -512,6 +518,8 @@ export type EditKey =
   | "layout.ui.lightbox_close"
   | "layout.ui.lightbox_previous"
   | "layout.ui.lightbox_next"
+  | "layout.ui.price_free"
+  | "layout.ui.price_from"
   | "layout.errors.validation_failed"
   | "layout.errors.too_many_requests"
   | "layout.errors.payment_provider_unavailable"
@@ -523,6 +531,7 @@ export type EditKey =
   | "layout.errors.ineligible"
   | "layout.errors.retry_not_allowed"
   | "layout.errors.due_not_payable"
+  | "layout.errors.network_error"
   | "not_found.__order"
   | "not_found.hero.kicker"
   | "not_found.hero.title"
@@ -546,6 +555,20 @@ export type EditKey =
   | "payment_return.states.expired_title"
   | "payment_return.states.expired_text"
   | "payment_return.states.back_label"
+  | "payment_return.states.kicker"
+  | "payment_return.states.ussd_title"
+  | "payment_return.states.ussd_text"
+  | "payment_return.states.ussd_steps"
+  | "payment_return.states.slow_text"
+  | "payment_return.states.check_label"
+  | "payment_return.states.checking_label"
+  | "payment_return.states.method_label"
+  | "payment_return.states.retrying_label"
+  | "payment_return.states.reference_label"
+  | "payment_return.states.amount_label"
+  | "payment_return.states.object_label"
+  | "payment_return.states.not_found_title"
+  | "payment_return.states.not_found_text"
   | "collection:activities.__order"
   | `activities#${number}`
   | `activities#${number}.__visible`
@@ -726,7 +749,9 @@ export const PAGE_TAGS: Record<PageKey, readonly string[]> = {
   ],
   "event_detail": [
     "page:event_detail",
-    "collection:faqs"
+    "collection:faqs",
+    "collection:specialties",
+    "collection:cohorts"
   ],
   "events": [
     "page:events",
@@ -1902,6 +1927,18 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "textarea",
     "max": 300
   },
+  "event_detail.labels.eligibility_alumni": {
+    "type": "text",
+    "max": 80
+  },
+  "event_detail.labels.eligibility_everyone": {
+    "type": "text",
+    "max": 80
+  },
+  "event_detail.labels.eligibility_members": {
+    "type": "text",
+    "max": 80
+  },
   "event_detail.labels.format_hybrid": {
     "type": "text",
     "max": 40
@@ -1947,6 +1984,18 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "max": 90
   },
   "event_detail.labels.register_label": {
+    "type": "text",
+    "max": 40
+  },
+  "event_detail.labels.sales_until": {
+    "type": "text",
+    "max": 80
+  },
+  "event_detail.labels.tickets_note": {
+    "type": "text",
+    "max": 200
+  },
+  "event_detail.labels.tickets_title": {
     "type": "text",
     "max": 40
   },
@@ -2634,6 +2683,10 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 200
   },
+  "layout.errors.network_error": {
+    "type": "text",
+    "max": 200
+  },
   "layout.errors.payment_provider_unavailable": {
     "type": "text",
     "max": 200
@@ -2829,6 +2882,14 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 80
   },
+  "layout.ui.price_free": {
+    "type": "text",
+    "max": 80
+  },
+  "layout.ui.price_from": {
+    "type": "text",
+    "max": 80
+  },
   "layout.ui.privacy_link_label": {
     "type": "text",
     "max": 80
@@ -2917,7 +2978,19 @@ export const FIELD_META: Record<string, FieldMeta> = {
   "partners#.url": {
     "type": "link"
   },
+  "payment_return.states.amount_label": {
+    "type": "text",
+    "max": 30
+  },
   "payment_return.states.back_label": {
+    "type": "text",
+    "max": 40
+  },
+  "payment_return.states.check_label": {
+    "type": "text",
+    "max": 40
+  },
+  "payment_return.states.checking_label": {
     "type": "text",
     "max": 40
   },
@@ -2937,6 +3010,26 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 90
   },
+  "payment_return.states.kicker": {
+    "type": "text",
+    "max": 40
+  },
+  "payment_return.states.method_label": {
+    "type": "text",
+    "max": 60
+  },
+  "payment_return.states.not_found_text": {
+    "type": "textarea",
+    "max": 300
+  },
+  "payment_return.states.not_found_title": {
+    "type": "text",
+    "max": 90
+  },
+  "payment_return.states.object_label": {
+    "type": "text",
+    "max": 30
+  },
   "payment_return.states.pending_text": {
     "type": "textarea",
     "max": 300
@@ -2949,9 +3042,21 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 40
   },
+  "payment_return.states.reference_label": {
+    "type": "text",
+    "max": 30
+  },
   "payment_return.states.retry_label": {
     "type": "text",
     "max": 40
+  },
+  "payment_return.states.retrying_label": {
+    "type": "text",
+    "max": 40
+  },
+  "payment_return.states.slow_text": {
+    "type": "textarea",
+    "max": 300
   },
   "payment_return.states.success_text": {
     "type": "textarea",
@@ -2964,6 +3069,18 @@ export const FIELD_META: Record<string, FieldMeta> = {
   "payment_return.states.ticket_button": {
     "type": "text",
     "max": 40
+  },
+  "payment_return.states.ussd_steps": {
+    "type": "textarea",
+    "max": 300
+  },
+  "payment_return.states.ussd_text": {
+    "type": "textarea",
+    "max": 300
+  },
+  "payment_return.states.ussd_title": {
+    "type": "text",
+    "max": 90
   },
   "settings.contact.address": {
     "type": "textarea",

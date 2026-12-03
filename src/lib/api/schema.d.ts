@@ -92,6 +92,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/documents/ticket/{reference}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Billet PDF (URL signée de 30 minutes) */
+        get: operations["v1.documents.ticket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events": {
         parameters: {
             query?: never;
@@ -123,6 +140,54 @@ export interface paths {
         get: operations["v1.events.show"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/{slug}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Disponibilité d'un événement, lue au montage du formulaire (`no-store`)
+         * @description registration_open, closed_reason (cancelled, not_internal, not_open_yet, closed, ended,
+         *     no_ticket, sold_out ou null), remaining (places de l'événement, null si illimité),
+         *     hold_minutes, currency, et ticket_types : tarifs actifs dont la vente n'est pas finie, ceux à
+         *     venir compris (on_sale faux, sales_start_at : « Ventes à partir du … », C57).
+         */
+        get: operations["v1.events.availability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/{slug}/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inscrit une personne à un événement (multipart/form-data)
+         * @description 201 : tarif payant, `pending_payment` avec la demande de paiement ; tarif gratuit,
+         *     `confirmed` avec l'URL du billet. Erreurs : 404 `not_found` ; 409 `registration_closed`,
+         *     `sold_out`, `ticket_unavailable`, `already_registered`, `ineligible` ; 422
+         *     `validation_failed` (erreurs par champ, au tutoiement ; photo illisible ou refusée sur
+         *     « photo ») ; 429 `too_many_requests` ; 503 `payments_disabled` ou
+         *     `payment_provider_unavailable` si le paiement en ligne est coupé.
+         */
+        post: operations["v1.events.registrations.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -451,6 +516,28 @@ export interface components {
         ApplicationReceivedResource: {
             received: boolean;
         };
+        /** AvailabilityResource */
+        AvailabilityResource: {
+            /** @enum {string|null} */
+            closed_reason: "cancelled" | "not_internal" | "not_open_yet" | "closed" | "ended" | "no_ticket" | "sold_out" | null;
+            /** @constant */
+            currency: "XOF";
+            hold_minutes: number;
+            registration_open: boolean;
+            remaining: number | null;
+            ticket_types: {
+                available: boolean;
+                /** @enum {string} */
+                eligibility: "everyone" | "alumni" | "members";
+                id: number;
+                name: string;
+                on_sale: boolean;
+                price: number;
+                remaining: number | null;
+                sales_end_at: string | null;
+                sales_start_at: string | null;
+            }[];
+        };
         /** BoardResource */
         BoardResource: {
             cohort: {
@@ -535,6 +622,7 @@ export interface components {
                 eligibility: "everyone" | "alumni" | "members";
                 id: number;
                 name: string;
+                on_sale: boolean;
                 price: number;
                 sales_end_at: string | null;
                 sales_start_at: string | null;
@@ -723,6 +811,8 @@ export interface components {
                 label: string;
                 type: string;
             };
+            /** @enum {string|null} */
+            payment_method: "wave" | "orange" | "mtn" | "moov" | "djamo" | null;
             reference: string;
             registration: {
                 reference: string | null;
@@ -742,6 +832,22 @@ export interface components {
             user: {
                 name: string;
             };
+        };
+        /** RegistrationCreatedResource */
+        RegistrationCreatedResource: {
+            expires_at: string | null;
+            payment: {
+                /** @enum {string} */
+                confirmation: "redirect" | "ussd";
+                /** @enum {string|null} */
+                error: "payment_provider_unavailable" | null;
+                redirect_url: string | null;
+                reference: string;
+            } | null;
+            reference: string;
+            /** @enum {string} */
+            status: "pending_payment" | "confirmed";
+            ticket_url: string | null;
         };
         /**
          * RetryPaymentRequest
@@ -819,6 +925,41 @@ export interface components {
             specialty_id?: number | null;
             /** @description Champ piège : rempli, la demande n'arrive jamais jusqu'ici (aucune règle appliquée). */
             website?: string | null;
+        };
+        /**
+         * StoreRegistrationRequest
+         * @description Formulaire d'inscription (POST /api/v1/events/{slug}/registrations, §6.4), appelé par le
+         *     navigateur sans jeton, en multipart/form-data : CORS, limite « registration ».
+         *
+         *     Champs : ticket_type_id, first_name, last_name, email, phone, photo (JPEG, PNG ou WebP, 5 Mo au
+         *     plus), is_alumni (1/0, true/false), specialty_id et cohort_id (obligatoires si is_alumni ; la
+         *     cohorte est une cohorte de la spécialité, mêmes listes que les membres ; ignorés sinon),
+         *     payment_method (obligatoire si le tarif est payant : wave, orange, mtn, moov ou djamo ; ignoré
+         *     pour un tarif gratuit), consent (accepté), website (champ piège : doit rester vide).
+         *
+         *     Champ piège rempli : 422 sur « website », rien n'est enregistré (une fausse réussite n'aurait ni
+         *     référence ni paiement à montrer). Les messages tutoient (§12.1). Le tarif inconnu, fermé ou
+         *     d'un autre événement n'est pas une erreur de saisie : la transaction le refuse en 409.
+         */
+        StoreRegistrationRequest: {
+            cohort_id?: string;
+            /** @enum {unknown} */
+            consent: "yes" | "on" | "1" | 1 | "true" | true;
+            /** Format: email */
+            email: string;
+            first_name: string;
+            is_alumni?: boolean;
+            last_name: string;
+            payment_method?: string;
+            phone: string;
+            /**
+             * Format: binary
+             * @description Maximum file size: 5120 kilobytes.
+             */
+            photo: string;
+            specialty_id?: string;
+            ticket_type_id: number;
+            website?: string;
         };
         /** VerifiedPaymentHistoryResource */
         VerifiedPaymentHistoryResource: {
@@ -1166,6 +1307,39 @@ export interface operations {
             };
         };
     };
+    "v1.documents.ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.events.index": {
         parameters: {
             query?: {
@@ -1278,6 +1452,83 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.events.availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AvailabilityResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AvailabilityResource"];
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.events.registrations.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["StoreRegistrationRequest"];
+            };
+        };
+        responses: {
+            /** @description `RegistrationCreatedResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RegistrationCreatedResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {
