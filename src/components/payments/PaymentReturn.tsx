@@ -10,6 +10,7 @@ import { browserRequest, type BrowserResult } from "@/lib/api/browser";
 import type { components } from "@/lib/api/schema";
 import { fillTemplate, formatFcfa } from "@/lib/format";
 import { PAYMENT_METHODS, paymentMethod, type PaymentMethod } from "@/lib/payments";
+import { PayMark } from "@/components/payments/PayMark";
 import type { LayoutErrors, PageSections } from "@/lib/types";
 
 type Status = components["schemas"]["PaymentStatusResource"];
@@ -323,9 +324,7 @@ export function PaymentReturn({
                       setError(null);
                     }}
                   />
-                  <span className={`pay-mark is-${m.value}`} aria-hidden="true">
-                    {m.mark}
-                  </span>
+                  <PayMark method={m.value} mark={m.mark} logo={m.logo} />
                   <span className="pay-method-name" translate="no">
                     {m.name}
                   </span>

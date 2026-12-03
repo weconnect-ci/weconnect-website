@@ -1620,7 +1620,8 @@ a.contact-card:hover .contact-card-arrow {
   color: var(--wc-ink);
 }
 
-/* Brand colour and initials of each method, text AA (no brand logo embedded). */
+/* Logo of each method (public/images/paiement), or initials on the brand colour as the fallback
+   for a code without a logo (text AA). */
 .pay-mark {
   display: grid;
   flex: none;
@@ -1632,6 +1633,14 @@ a.contact-card:hover .contact-card-arrow {
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.02em;
+}
+
+.pay-mark.is-logo {
+  display: block;
+  object-fit: cover;
+  /* Drawn over the image: keeps the white Orange logo distinct from a white card. */
+  outline: 1px solid rgb(15 28 46 / 10%);
+  outline-offset: -1px;
 }
 
 .pay-mark.is-wave { background: #1dc8ff; color: var(--wc-ink); }
