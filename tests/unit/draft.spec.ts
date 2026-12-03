@@ -178,8 +178,34 @@ test("a preview request also gets noindex and no-store", () => {
   expect(isPreviewRequest(["autre"])).toBe(false);
   expect(securityHeaders("https://admin.test", true)).toEqual({
     "Content-Security-Policy": "frame-ancestors 'self' https://admin.test",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Content-Type-Options": "nosniff",
+    "Permissions-Policy": "camera=(), geolocation=()",
     "X-Robots-Tag": "noindex",
     "Cache-Control": "no-store",
   });
-  expect(securityHeaders("https://admin.test", false)).toEqual({ "Content-Security-Policy": "frame-ancestors 'self' https://admin.test" });
+  expect(securityHeaders("https://admin.test", false)).toEqual({
+    "Content-Security-Policy": "frame-ancestors 'self' https://admin.test",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Content-Type-Options": "nosniff",
+    "Permissions-Policy": "camera=(), geolocation=()",
+  });
+});
+
+test("every response gets the security headers of §11.9, without breaking frame-ancestors", () => {
+  for (const pathname of ["/", "/cotisation", "/cotisation/verifier", "/paiement/retour", "/api/revalidate"]) {
+    const headers = securityHeaders("https://admin.test", false, pathname);
+    expect(headers["Content-Security-Policy"], pathname).toBe("frame-ancestors 'self' https://admin.test");
+    expect(headers["Referrer-Policy"], pathname).toBe("strict-origin-when-cross-origin");
+    expect(headers["X-Content-Type-Options"], pathname).toBe("nosniff");
+    expect(headers["Permissions-Policy"], pathname).toBe("camera=(), geolocation=()");
+    expect(headers["X-Frame-Options"], pathname).toBeUndefined();
+  }
+  // The draft routes keep their own « no-referrer » (the preview token is in their address).
+  for (const pathname of ["/api/draft", "/api/draft/disable"]) {
+    const headers = securityHeaders("https://admin.test", true, pathname);
+    expect(headers["Referrer-Policy"], pathname).toBeUndefined();
+    expect(headers["X-Content-Type-Options"], pathname).toBe("nosniff");
+    expect(headers["Content-Security-Policy"], pathname).toBe("frame-ancestors 'self' https://admin.test");
+  }
 });
