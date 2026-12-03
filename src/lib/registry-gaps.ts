@@ -57,6 +57,11 @@ export const registryGaps = {
   "dues.dues.submitting_label": "Envoi en cours…",
   "dues.dues.redirecting_label": "Ouverture du paiement…",
 
+  // Payment return (C83, 11th design wave): success of a membership due, without ticket. Same
+  // text as the registry default added by Backend in F11b.
+  "payment_return.states.success_dues_text":
+    "Ta cotisation est bien réglée, merci de faire vivre le réseau ! Ton reçu part par e-mail : tu peux aussi le télécharger ici.",
+
   // « Vérifier un paiement » (§13 step 11): /cotisation/verifier.
   "dues_verify.form.reference_error": "Saisis la référence du paiement : elle commence par WCP-.",
   "dues_verify.form.searching_label": "Vérification…",
