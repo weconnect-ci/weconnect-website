@@ -13,6 +13,30 @@ export const registryGaps = {
   // Event detail: a tariff whose sale has not started yet (C57).
   /** `{date}`: first day of sale. */
   "event_detail.labels.sales_from": "Ventes à partir du {date}",
+
+  // Registration form (§13 step 9).
+  "event_detail.registration.loading_text": "Chargement des billets…",
+  "event_detail.registration.unavailable_text":
+    "On n’arrive pas à charger les billets. Vérifie ta connexion, puis réessaie.",
+  "event_detail.registration.reload_label": "Réessayer",
+  /** `{date}`: opening of the registrations. */
+  "event_detail.registration.not_open_text": "Les inscriptions ouvrent le {date}. Reviens à ce moment-là !",
+  "event_detail.registration.no_ticket_text": "Aucun billet n’est en vente pour le moment. Repasse bientôt !",
+  "event_detail.registration.ticket_sold_out": "Épuisé",
+  "event_detail.registration.specialty_placeholder": "Choisis ta spécialité",
+  "event_detail.registration.cohort_placeholder": "Choisis ta cohorte",
+  "event_detail.registration.photo_choose": "Choisir une photo",
+  "event_detail.registration.photo_change": "Changer de photo",
+  "event_detail.registration.photo_too_big": "Ta photo dépasse 5 Mo : choisis une image plus légère.",
+  "event_detail.registration.photo_wrong_type": "Choisis une photo au format JPEG, PNG ou WebP.",
+  "event_detail.registration.required_error": "Ce champ est à remplir.",
+  "event_detail.registration.email_error": "Cette adresse e-mail ne semble pas valide.",
+  "event_detail.registration.choice_error": "Fais un choix pour continuer.",
+  "event_detail.registration.consent_error": "Coche cette case pour t’inscrire.",
+  "event_detail.registration.total_label": "À payer",
+  "event_detail.registration.submitting_label": "Envoi en cours…",
+  "event_detail.registration.redirecting_label": "Ouverture du paiement…",
+  "event_detail.registration.ticket_button": "Télécharger mon billet",
 } as const;
 
 export type RegistryGapKey = keyof typeof registryGaps;

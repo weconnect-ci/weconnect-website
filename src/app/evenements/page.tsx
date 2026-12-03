@@ -25,8 +25,13 @@ export async function generateMetadata() {
 }
 
 /** Registration link of an event open to external sign-up (internal sign-up comes with F9). */
+/** The external form, or the form of the event page (`#inscription`) for an internal registration. */
 const registrationUrl = (event: EventSummary) =>
-  event.registration.mode === "external" ? event.registration.external_url : null;
+  event.registration.mode === "external"
+    ? event.registration.external_url
+    : event.registration.mode === "internal" && event.status !== "cancelled"
+      ? `/evenements/${event.slug}#inscription`
+      : null;
 
 function FeaturedEvent({
   event,

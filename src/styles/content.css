@@ -977,3 +977,490 @@
   color: var(--wc-blue);
 }
 
+/* ——— Event registration (§13 step 9): #inscription ——— */
+.register-section {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(243, 146, 0, 0.1), transparent 45%),
+    var(--wc-fog);
+  scroll-margin-top: 5rem;
+}
+
+.register {
+  display: grid;
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .register {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  }
+
+  .register-intro {
+    position: sticky;
+    top: 7rem;
+  }
+}
+
+.register-title {
+  margin: 0 0 1rem;
+  font-size: clamp(2rem, 5vw, 3.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: var(--wc-ink);
+}
+
+.register-lead {
+  margin: 0;
+  max-width: 42ch;
+  font-size: 1.05rem;
+  color: var(--wc-muted);
+}
+
+.register-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1.5rem 0 0;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  background: rgba(243, 146, 0, 0.16);
+  color: #8a4b00;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.register-card {
+  padding: clamp(1.5rem, 4.5vw, 3rem);
+  border-radius: var(--radius-lg);
+  background: var(--wc-white);
+  border: 1px solid var(--wc-mist);
+  box-shadow: 0 40px 80px -50px rgba(4, 78, 143, 0.45);
+}
+
+.register-form {
+  display: grid;
+  gap: 2rem;
+}
+
+.register-group {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.register-legend {
+  margin: 0 0 0.85rem;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--wc-ink);
+}
+
+/* Tariff choice */
+.ticket-options {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.ticket-option {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  min-height: 56px;
+  padding: 0.9rem 3.25rem 0.9rem 1.1rem;
+  border-radius: 1.1rem;
+  border: 1.5px solid var(--wc-line);
+  background: var(--wc-white);
+  cursor: pointer;
+  transition: border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.ticket-option:hover {
+  border-color: var(--wc-blue-bright);
+}
+
+.ticket-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ticket-option:has(input:checked) {
+  border-color: var(--wc-blue);
+  background: var(--wc-fog);
+  box-shadow: inset 0 0 0 1px var(--wc-blue);
+}
+
+.ticket-option:has(input:focus-visible) {
+  outline: 3px solid var(--wc-orange);
+  outline-offset: 2px;
+}
+
+.ticket-option.is-off {
+  cursor: not-allowed;
+  background: var(--wc-fog);
+}
+
+.ticket-option.is-off .ticket-option-name,
+.ticket-option.is-off .ticket-option-price {
+  color: var(--wc-muted);
+}
+
+.ticket-option-main {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.ticket-option-name {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--wc-ink);
+}
+
+.ticket-option-who {
+  font-size: 0.88rem;
+  color: var(--wc-muted);
+}
+
+.ticket-option-note {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--wc-blue);
+}
+
+.ticket-option-note.is-few {
+  color: #8a4b00;
+}
+
+.ticket-option-price {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--wc-blue);
+  white-space: nowrap;
+}
+
+.ticket-option-price.is-free {
+  color: #13753f;
+}
+
+.ticket-option-check {
+  position: absolute;
+  top: 50%;
+  right: 1rem;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-top: -0.8rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--wc-line);
+  color: transparent;
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+
+.ticket-option:has(input:checked) .ticket-option-check {
+  border-color: var(--wc-orange);
+  background: var(--wc-orange);
+  color: var(--wc-ink);
+}
+
+/* Fields: error state (the join form gives the base) */
+.field.is-invalid input,
+.field.is-invalid select {
+  border-color: #b03a2e;
+}
+
+.field select:disabled {
+  opacity: 0.55;
+}
+
+.field-error {
+  margin: 0.4rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #b03a2e;
+}
+
+/* Photo */
+.photo-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.25rem;
+  padding: 1.1rem;
+  border-radius: 1.25rem;
+  border: 1.5px dashed var(--wc-line);
+  background: var(--wc-fog);
+}
+
+.photo-field.is-invalid {
+  border-color: #b03a2e;
+}
+
+.photo-field-preview {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 6rem;
+  height: 6rem;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: var(--wc-white);
+  color: var(--wc-line);
+  box-shadow: inset 0 0 0 1px var(--wc-mist);
+}
+
+.photo-field-preview svg {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.photo-field-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-field-body {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: 0.35rem;
+  justify-items: start;
+  min-width: 0;
+}
+
+.photo-field-label {
+  margin: 0;
+  font-weight: 700;
+  color: var(--wc-ink);
+}
+
+.photo-field-help {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  color: var(--wc-muted);
+}
+
+.photo-field-button {
+  cursor: pointer;
+}
+
+.photo-field-button:has(input:focus-visible) {
+  outline: 3px solid var(--wc-orange);
+  outline-offset: 3px;
+}
+
+/* Checkboxes (alumni, consent) */
+.check-field {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  min-height: 44px;
+  padding-top: 0.15rem;
+  font-weight: 600;
+  color: var(--wc-ink);
+  cursor: pointer;
+}
+
+.check-field input {
+  position: absolute;
+  opacity: 0;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: 0;
+}
+
+.check-box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 0.5rem;
+  border: 1.5px solid var(--wc-line);
+  background: var(--wc-white);
+  color: transparent;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.check-field input:checked + .check-box {
+  border-color: var(--wc-blue);
+  background: var(--wc-blue);
+  color: var(--wc-white);
+}
+
+.check-field input:focus-visible + .check-box {
+  outline: 3px solid var(--wc-orange);
+  outline-offset: 2px;
+}
+
+.check-field.is-invalid .check-box {
+  border-color: #b03a2e;
+}
+
+.check-field.is-consent {
+  font-weight: 500;
+  font-size: 0.95rem;
+  color: var(--wc-muted);
+}
+
+.check-field a {
+  color: var(--wc-blue);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.register-alumni {
+  margin-top: -0.5rem;
+}
+
+/* Honeypot: out of sight, out of the accessibility tree. */
+.hp-field {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.register-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--wc-mist);
+}
+
+.register-total {
+  display: grid;
+  margin: 0;
+}
+
+.register-total span {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--wc-muted);
+}
+
+.register-total strong {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+  color: var(--wc-ink);
+}
+
+.register-submit {
+  margin-left: auto;
+}
+
+.register-form .form-error {
+  margin: 0;
+}
+
+/* States: loading, closed, error, confirmed */
+.register-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--wc-muted);
+}
+
+.register-state p {
+  margin: 0;
+}
+
+.register-state.is-alert p {
+  color: #b03a2e;
+  font-weight: 600;
+}
+
+.register-state-icon {
+  color: var(--wc-orange-deep);
+}
+
+p.register-state {
+  flex-direction: row;
+  align-items: center;
+}
+
+.register-spinner {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  border: 2px solid var(--wc-mist);
+  border-top-color: var(--wc-blue);
+  animation: register-spin 0.8s linear infinite;
+}
+
+@keyframes register-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.register-done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.register-done h3 {
+  margin: 0;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  letter-spacing: -0.03em;
+  color: var(--wc-blue);
+}
+
+.register-done p {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--wc-muted);
+}
+
+.register-done-icon {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  background: var(--wc-green);
+  color: var(--wc-ink);
+}
+
+@media (max-width: 520px) {
+  .register-submit {
+    width: 100%;
+    margin-left: 0;
+    justify-content: center;
+  }
+
+  .ticket-option {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .register-spinner {
+    animation: none;
+  }
+}

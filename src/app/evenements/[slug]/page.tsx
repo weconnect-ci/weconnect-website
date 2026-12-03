@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Countdown } from "@/components/events/Countdown";
 import { countdownLabels, EventCard, eventPlace, eventWhen } from "@/components/events/EventCard";
+import { RegistrationForm } from "@/components/events/RegistrationForm";
 import { TicketList } from "@/components/events/TicketList";
 import { Editable } from "@/components/edit/Editable";
 import { Icon } from "@/components/ui/Icon";
@@ -42,12 +43,17 @@ export default async function EventPage({ params }: Props) {
   const upcoming = event.temporal === "upcoming";
   // Cancelled (contract backend F7 §8): « Annulé », no registration, no tariff, no countdown.
   const cancelled = event.status === "cancelled";
+  // Registration (§13 step 9): our form (`internal`), the organiser's link (`external`), or none.
+  const internal = upcoming && !cancelled && event.registration.mode === "internal";
   const others = all.filter((e) => e.slug !== event.slug).slice(0, 3);
   const structuredData = eventJsonLd(event, site);
   const when = eventWhen(event, ui.date_tbc);
   const place = eventPlace(event);
-  const register =
-    upcoming && !cancelled && event.registration.mode === "external" ? event.registration.external_url : null;
+  const register = internal
+    ? "#inscription"
+    : upcoming && !cancelled && event.registration.mode === "external"
+      ? event.registration.external_url
+      : null;
   const status = cancelled ? ui.cancelled_badge : upcoming ? labels.kicker_upcoming : labels.kicker_past;
   const formatLabel = event.format
     ? { in_person: labels.format_in_person, online: labels.format_online, hybrid: labels.format_hybrid }[event.format]
@@ -125,6 +131,21 @@ export default async function EventPage({ params }: Props) {
           )
         }
       />
+
+      {internal ? (
+        <RegistrationForm
+          apiUrl={process.env.WC_PUBLIC_API_URL ?? ""}
+          slug={event.slug}
+          opensAt={event.registration.opens_at}
+          content={sectionContent(template, "registration")}
+          labels={labels}
+          ui={ui}
+          errors={site.layout.errors}
+          legal={site.legal}
+          specialties={template.collections.specialties ?? []}
+          cohorts={template.collections.cohorts ?? []}
+        />
+      ) : null}
 
       {others.length ? (
         <section className="section" aria-labelledby="others-title">
