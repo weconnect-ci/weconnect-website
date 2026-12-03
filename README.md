@@ -1,118 +1,87 @@
 # We.Connect — Site officiel
 
-Site vitrine de la communauté alumni **We.Connect** (formations Wecode : sécurité numérique, fullstack, data/IA, lead tech) — Abidjan, Côte d’Ivoire.
+Site de la communauté alumni **We.Connect** (formations Wecode : sécurité numérique, fullstack, data/IA, lead tech) — Abidjan, Côte d’Ivoire.
 
 Stack : **Next.js 15** · **React 19** · **TypeScript** · **Tailwind CSS 4** · **Motion** · **Lenis**
 
-> Brief organisation / design pour l’IA et l’équipe : **[WECONNECT.md](./WECONNECT.md)**
+Le site est piloté par le backend Laravel `backend-weconnect` : textes, photos, événements, réalisations, galeries, pages libres et référencement se modifient dans l’admin. Ce dépôt ne contient que le code.
+
+> Brief organisation / design : **[WECONNECT.md](./WECONNECT.md)**
 
 ## Démarrer
 
 ```bash
-npm install
+npm ci
+cp .env.example .env.local   # puis renseigner les valeurs (voir ci-dessous)
 npm run dev
 ```
 
-Ouvrir [http://localhost:3000](http://localhost:3000)
+Ouvrir [http://localhost:3000](http://localhost:3000). Le backend doit tourner et connaître le jeton du site (`FRONT_API_TOKENS`).
+
+## Variables d’environnement
+
+Toutes sont lues **à l’exécution**, sauf `NEXT_PUBLIC_SITE_URL` (figée à la construction). Aucun secret dans une variable `NEXT_PUBLIC_*`.
+
+| Variable | Rôle |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | URL publique du site (liens canoniques, sitemap, Open Graph) |
+| `WC_API_URL` | API vue du serveur Next, par exemple `https://admin.exemple.ci/api/v1` ou une adresse interne au réseau Docker |
+| `WC_API_TOKEN` | Un des jetons `FRONT_API_TOKENS` du backend (secret) |
+| `WC_PUBLIC_API_URL` | API vue du navigateur (formulaires) |
+| `WC_MEDIA_ORIGIN` | Origine des médias du backend (images, contrôle des messages de l’éditeur) |
+| `WC_ADMIN_ORIGIN` | Origine de l’admin : seule origine autorisée à afficher le site dans un cadre et à lui envoyer des messages (mode édition) |
+| `REVALIDATE_SECRET` | Même valeur que `FRONT_REVALIDATE_SECRET` du backend (secret) |
+| `PREVIEW_TOKEN_SECRET` | Même valeur que `PREVIEW_TOKEN_SECRET` du backend (secret) |
 
 ## Scripts
 
 | Commande | Description |
-|----------|-------------|
+| --- | --- |
 | `npm run dev` | Serveur de développement (Turbopack) |
-| `npm run build` | Build production |
-| `npm start` | Servir le build production |
+| `npm run build` | Build de production ; n’appelle jamais l’API (les pages sont rendues à la requête) |
+| `npm start` | Servir le build de production |
 | `npm run lint` | ESLint |
+| `npm run test:unit` | Tests unitaires (régénération, aperçu, pont de l’éditeur, texte riche, médias) |
+| `npm run test:edit` | Mode édition contre un build lancé et son backend : couverture des zones annotées sur chaque page et pont avec l’admin dans un cadre (variables `WC_EDIT_*`, voir `tests/edit/coverage.spec.ts`) |
+| `npm run test:visual` | Parité visuelle contre les captures de référence (build de production, voir `playwright.config.ts`) |
+| `npm run gen:contracts` | Régénère `src/lib/api/schema.d.ts` et `src/lib/edit/registry.gen.ts` depuis `php artisan contracts:export` du backend (`CONTRACTS_DIR`, par défaut `../backend-weconnect/build/contracts`). `-- --check` échoue s’ils ne sont plus à jour |
+
+Les deux fichiers générés ne se modifient jamais à la main.
+
+La CI (`.github/workflows/ci.yml`) lance lint, types, tests unitaires et build à chaque push sur `dev` et sur chaque pull request, sans déployer.
+
+## Contenu et cache
+
+- Chaque lecture de l’API passe par le cache de données de Next, avec les étiquettes du registre et un filet de sécurité d’une heure.
+- À chaque publication, le backend appelle `POST /api/revalidate` (requête signée) : la page suivante relit l’API.
+- L’éditeur visuel de l’admin charge le site dans un cadre par `/api/draft` (jeton signé, 15 minutes au plus) : le site lit alors le brouillon sans cache, annote les zones modifiables et dialogue avec l’admin par `postMessage`. `/api/draft/disable` quitte l’aperçu.
 
 ## Structure
 
-```
+```text
 src/
-  app/                 # Routes : /, /a-propos, /communaute, /activites, /evenements(/[slug]), /actions(/[slug]), /rejoindre
-  content/             # events.ts, actions.ts — contenu publié
+  app/                 # Routes, /api/revalidate, /api/draft
   components/
     layout/            # Header, Footer, SmoothScroll (Lenis), ScrollProgress, Cursor
     motion/            # Primitives d’animation (Reveal, SplitText, ScrollWords, Marquee, Magnetic, Parallax)
-    ui/                # Boutons, icônes, logo, NetworkCanvas, PageHero, SectionHeading, CtaBanner
-    home/ about/ branches/ activities/ join/   # Sections propres à chaque page
-  lib/site.ts          # Tout le contenu + SEO / JSON-LD
+    ui/                # Boutons, icônes, logo, NetworkCanvas, PageHero, SectionHeading, CtaBanner, RichText
+    edit/              # Mode édition : EditProvider (pont avec l’admin, barre d’aperçu), Editable
+    home/ about/ branches/ activities/ events/ actions/ galleries/ join/   # Sections par page
+  lib/
+    api/               # server.ts (jeton, cache, aperçu), queries.ts, browser.ts, schema.d.ts (généré)
+    edit/              # registry.gen.ts (généré), jeton d’aperçu, protocole de l’éditeur
+    types/             # Types du contenu, aux noms de l’API
   styles/              # base, layout, components, home, pages
-  assets/images/       # Photos (optimisées par next/image)
-  lib/images.ts        # Registre des photos (alt, cadrage)
-public/                # Logo, favicon, OG image
+public/                # Icônes, image de partage par défaut (secours)
 ```
 
-## Publier du contenu
+## Déployer
 
-### Un événement (passé ou à venir)
-
-1. Déposer la photo dans `src/assets/images/<thème>/` avec un nom parlant (ex. `ceremonies/meetup-mars-2027.jpg`) et la déclarer dans `src/lib/images.ts` :
-   ```ts
-   import meetupMars from "@/assets/images/ceremonies/meetup-mars-2027.jpg";
-   // dans `images` :
-   meetupMars: { src: meetupMars, alt: "Meetup We.Connect de mars à Abidjan" },
-   ```
-2. Ajouter l’événement dans `src/content/events.ts` :
-   ```ts
-   {
-     slug: "meetup-mars-2027",           // adresse : /evenements/meetup-mars-2027
-     title: "Meetup de printemps",
-     category: "Rencontre",
-     date: "2027-03-14",                  // passe seul de « À venir » à « Passés »
-     time: "18h00 – 21h00",
-     location: "Abidjan, Cocody",
-     excerpt: "Une phrase d’accroche.",
-     body: ["Paragraphe 1.", "Paragraphe 2."],
-     cover: "meetupMars",
-     gallery: ["meetupMars", "autrePhoto"], // galerie affichée à partir de 2 photos
-     registrationUrl: "https://…",          // bouton « S’inscrire » (facultatif)
-   },
-   ```
-3. Redéployer. L’événement apparaît sur `/evenements`, en « À la une » sur l’accueil, dans le sitemap, avec ses données structurées Google (Event).
-
-### Une action (réalisation)
-
-Même principe dans `src/content/actions.ts` (`category`, `period`, `sortKey` "AAAA-MM" pour l’ordre, `highlights`, `gallery`, `link` facultatif). Les filtres par catégorie apparaissent automatiquement sur `/actions` dès qu’il y a au moins deux catégories.
-
-> Ne publier que des informations confirmées (dates, lieux, chiffres).
-
-## Déployer sur Vercel
-
-1. Créer un dépôt **vide** sur GitHub (sans README), puis :
-   ```bash
-   git remote add origin https://github.com/<compte>/weconnect-website.git
-   git push -u origin main
-   ```
-2. Sur [vercel.com/new](https://vercel.com/new) : *Import Git Repository* → choisir le dépôt → **Deploy** (Next.js est détecté, aucun réglage nécessaire).
-3. Chaque `git push` sur `main` redéploie automatiquement le site.
-
-L’adresse du site (liens canoniques, sitemap, aperçus de partage) est calculée seule sur Vercel. Une fois le domaine officiel branché (*Settings → Domains*), ajouter la variable d’environnement `NEXT_PUBLIC_SITE_URL=https://weconnect.ci` (*Settings → Environment Variables*) puis redéployer.
-
-## Avant mise en ligne
-
-1. Domaine : voir « Déployer sur Vercel » (`NEXT_PUBLIC_SITE_URL`).
-2. Confirmer l’e-mail et le téléphone dans `src/lib/site.ts`.
-3. Déployer (Vercel, Netlify, ou Node `npm run build && npm start`).
+L’image Docker est construite par GitHub Actions sans accès au backend (`Dockerfile`, `.github/workflows/deploy.yml`), puis lancée avec les variables ci-dessus. L’hébergeur ne doit ajouter aucun en-tête `X-Frame-Options` : le site pose lui-même `Content-Security-Policy: frame-ancestors` pour l’admin.
 
 ## Charte
 
 - Bleu `#044E8F` · Orange `#F39200`
 - Polices : Syne (display) + Figtree (body)
 - Motif réseau animé (réagit à la souris) dans les heros et le CTA
-
-## Photos
-
-Toutes les photos sont de vraies photos de la communauté (fournies par l’équipe), rangées par thème :
-
-```
-src/assets/images/
-  brand/        logo-officiel-weconnect (source du logo, non utilisée telle quelle sur le site)
-  ceremonies/   remise-echarpes-promotion-wecode, promotion-fullstack-escalier,
-                graduation-data-ia-scene, duo-alumnae-graduation-data-ia,
-                selfie-remise-echarpes-fullstack, selfie-remise-echarpes-alumni
-  formations/   salle-wecode-entraide, salle-wecode-auditoire, cours-formateur-projection,
-                presentation-projet-en-classe, dev-fullstack-projet-freeads,
-                apprenante-prise-de-notes, data-analyst-poste-de-travail
-```
-
-Chaque photo est déclarée une seule fois dans `src/lib/images.ts` (texte alternatif + cadrage) puis utilisée par sa clé. Les photos de moins de 1080 px de large (`apprenante-prise-de-notes`, `presentation-projet-en-classe`, `data-analyst-poste-de-travail`) ne servent que dans des cartes, jamais en plein écran.
+- Logo officiel (source) : `src/assets/images/brand/logo-officiel-weconnect.jpg` ; le logo du site est le SVG de `BrandMark`, ou celui téléversé dans l’admin

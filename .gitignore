@@ -6,6 +6,11 @@ out/
 *.log
 .env
 .env.*
+!.env.example
 dist/
 .vercel/
 *.tsbuildinfo
+.next-build/
+.playwright/
+test-results/
+playwright-report/

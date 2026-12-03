@@ -2,70 +2,94 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ActionCard } from "@/components/actions/ActionCard";
 import { Stagger, StaggerItem } from "@/components/motion/Reveal";
-import { ButtonLink } from "@/components/ui/Button";
 import { PageHero } from "@/components/ui/PageHero";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { StoryBody } from "@/components/ui/StoryBody";
-import { actions, getAction, sortedActions } from "@/content/actions";
-import { images } from "@/lib/images";
+import { getAchievement, getAchievements, getPage, getSite } from "@/lib/api/queries";
+import { shareImage } from "@/lib/media";
+import { sectionContent } from "@/lib/sections";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export function generateStaticParams() {
-  return actions.map((a) => ({ slug: a.slug }));
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const action = getAction((await params).slug);
-  if (!action) return {};
+  const achievement = await getAchievement((await params).slug);
+  if (!achievement) return {};
+  const image = achievement.seo.og_image ?? achievement.cover;
   return {
-    title: action.title,
-    description: action.excerpt,
-    alternates: { canonical: `/actions/${action.slug}` },
-    openGraph: { images: [images[action.cover].src.src] },
+    title: achievement.seo.meta_title ?? achievement.title,
+    description: achievement.seo.meta_description ?? achievement.excerpt,
+    alternates: { canonical: `/actions/${achievement.slug}` },
+    ...(image ? { openGraph: { images: [shareImage(image)] } } : {}),
   };
 }
 
 export default async function ActionPage({ params }: Props) {
-  const action = getAction((await params).slug);
-  if (!action) notFound();
+  const achievement = await getAchievement((await params).slug);
+  if (!achievement) notFound();
 
-  const others = sortedActions()
-    .filter((a) => a.slug !== action.slug)
-    .slice(0, 2);
+  const [site, template, list] = await Promise.all([getSite(), getPage("achievement_detail"), getAchievements()]);
+  const { ui } = site.layout;
+  const labels = sectionContent(template, "labels");
+  const others = list.data.filter((a) => a.slug !== achievement.slug).slice(0, 2);
 
   return (
     <>
       <PageHero
-        kicker={`Action · ${action.category}`}
-        image={action.cover}
-        title={action.title}
+        content={{
+          kicker: `${labels.kicker_prefix} · ${achievement.category.name}`,
+          title: achievement.title,
+          title_accents: [],
+          lead: achievement.excerpt,
+          image: achievement.cover,
+          buttons: achievement.link ? [{ label: achievement.link.label, href: achievement.link.url }] : [],
+        }}
+        scrollCue={ui.scroll_cue}
         compact
-        lead={action.excerpt}
-      >
-        {action.link ? <ButtonLink href={action.link.href}>{action.link.label}</ButtonLink> : null}
-      </PageHero>
+        edit={{ kicker: "achievement_detail.labels.kicker_prefix" }}
+      />
 
       <StoryBody
-        body={action.body}
-        highlights={action.highlights}
-        gallery={action.gallery}
-        back={{ href: "/actions", label: "Toutes les actions" }}
+        bodyHtml={achievement.body_html}
+        highlights={achievement.highlights}
+        gallery={achievement.gallery?.items}
+        galleryKicker={ui.gallery_kicker}
+        lightboxLabels={{ close: ui.lightbox_close, previous: ui.lightbox_previous, next: ui.lightbox_next }}
+        back={{ href: "/actions", label: labels.back_label, editKey: "achievement_detail.labels.back_label" }}
         meta={[
-          { icon: "spark", label: "Catégorie", value: action.category },
-          ...(action.period ? [{ icon: "calendar" as const, label: "Période", value: action.period }] : []),
-          { icon: "users", label: "Porté par", value: "La communauté We.Connect" },
+          { icon: "spark", label: labels.meta_category, labelKey: "achievement_detail.labels.meta_category", value: achievement.category.name },
+          ...(achievement.period_label
+            ? [
+                {
+                  icon: "calendar" as const,
+                  label: labels.meta_period,
+                  labelKey: "achievement_detail.labels.meta_period" as const,
+                  value: achievement.period_label,
+                },
+              ]
+            : []),
+          {
+            icon: "users",
+            label: labels.meta_owner_label,
+            labelKey: "achievement_detail.labels.meta_owner_label",
+            value: labels.meta_owner_value,
+            valueKey: "achievement_detail.labels.meta_owner_value",
+          },
         ]}
       />
 
       {others.length ? (
         <section className="section section-fog" aria-labelledby="others-title">
           <div className="container">
-            <SectionHeading id="others-title" kicker="À découvrir" title="D’autres actions." />
+            <SectionHeading
+              id="others-title"
+              kicker={labels.others_kicker}
+              title={labels.others_title}
+              edit={{ kicker: "achievement_detail.labels.others_kicker", title: "achievement_detail.labels.others_title" }}
+            />
             <Stagger className="actions-grid">
               {others.map((a) => (
                 <StaggerItem key={a.slug}>
-                  <ActionCard action={a} />
+                  <ActionCard achievement={a} ctaLabel={ui.achievement_card_cta} />
                 </StaggerItem>
               ))}
             </Stagger>

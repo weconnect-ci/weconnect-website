@@ -8,9 +8,13 @@ import {
   type MotionValue,
 } from "motion/react";
 import { useRef } from "react";
+import { Editable } from "@/components/edit/Editable";
 import { Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { mentorshipCycle } from "@/lib/site";
+import { headingKeys } from "@/lib/edit/keys";
+import { rank } from "@/lib/format";
+import type { MentorshipStep, PageSections } from "@/lib/types";
+import { useStill } from "@/components/edit/EditContext";
 
 const mentors = [
   { x: 90, y: 70 },
@@ -29,9 +33,17 @@ const links: Array<[number, number]> = [
 ];
 
 /** Diagram where mentor → junior links draw on scroll, then juniors light up. */
-export function MentorshipFlow() {
+export function MentorshipFlow({
+  content,
+  steps,
+}: {
+  content: PageSections["home"]["mentorship"];
+  steps: MentorshipStep[];
+}) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
+  // Draft mode: the diagram is drawn at once (§8.6).
+  const still = useStill();
+  const reduce = useReducedMotion() || still;
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.8", "end 0.4"] });
 
   return (
@@ -41,17 +53,18 @@ export function MentorshipFlow() {
           <SectionHeading
             id="mentorship-title"
             tone="light"
-            kicker="Mentorat fraternel"
-            title="Grands frères, grandes sœurs."
-            lead="Accompagner celles et ceux qui sortent tout juste des modules : c’est le cœur de We.Connect. Une relation de pair à pair, pas une hiérarchie."
+            kicker={content.kicker}
+            title={content.title}
+            lead={content.lead}
+            edit={headingKeys("home.mentorship")}
           />
           <Stagger as="ol" className="cycle">
-            {mentorshipCycle.map((step, i) => (
-              <StaggerItem as="li" key={step.title} className="cycle-step">
-                <span className="cycle-index">0{i + 1}</span>
+            {steps.map((step, i) => (
+              <StaggerItem as="li" key={step.id} className="cycle-step" editItem={`mentorship_steps#${step.id}`}>
+                <span className="cycle-index">{rank(i)}</span>
                 <div>
-                  <h3>{step.title}</h3>
-                  <p>{step.text}</p>
+                  <Editable as="h3" k={`mentorship_steps#${step.id}.title`} value={step.title} />
+                  <Editable as="p" k={`mentorship_steps#${step.id}.text`} value={step.text} />
                 </div>
               </StaggerItem>
             ))}
@@ -79,12 +92,24 @@ export function MentorshipFlow() {
             {juniors.map((n, i) => (
               <Junior key={`j${i}`} node={n} progress={scrollYProgress} index={i} static={!!reduce} />
             ))}
-            <text x="250" y="16" textAnchor="middle" className="mentorship-label">
-              ALUMNI
-            </text>
-            <text x="250" y="365" textAnchor="middle" className="mentorship-label">
-              NOUVEAUX SORTANTS
-            </text>
+            <Editable
+              as="text"
+              x="250"
+              y="16"
+              textAnchor="middle"
+              className="mentorship-label"
+              k="home.mentorship.top_label"
+              value={content.top_label}
+            />
+            <Editable
+              as="text"
+              x="250"
+              y="365"
+              textAnchor="middle"
+              className="mentorship-label"
+              k="home.mentorship.bottom_label"
+              value={content.bottom_label}
+            />
           </svg>
         </div>
       </div>

@@ -7,6 +7,7 @@ import {
   useTransform,
 } from "motion/react";
 import { useRef, type ReactNode } from "react";
+import { useStill } from "@/components/edit/EditContext";
 
 /** Moves its content vertically at a different speed than the page scroll. */
 export function Parallax({
@@ -21,6 +22,7 @@ export function Parallax({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
+  const still = useStill();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "end start"],
@@ -28,7 +30,7 @@ export function Parallax({
   const y = useTransform(scrollYProgress, [0, 1], [offset, -offset]);
 
   return (
-    <motion.div ref={ref} className={className} style={{ y: reduce ? 0 : y }}>
+    <motion.div ref={ref} className={className} style={{ y: reduce || still ? 0 : y }}>
       {children}
     </motion.div>
   );

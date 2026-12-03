@@ -1,0 +1,49 @@
+name: CI
+
+# Contrôles du front (C26) : lint, types, tests unitaires et build de production.
+# Aucun déploiement et aucun secret : le déploiement reste dans deploy.yml, sur main seulement.
+on:
+  push:
+    branches: [dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Un nouveau push sur la même branche annule le contrôle en cours.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, types, tests unitaires et build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: Préparer Node.js (même version que l'image Docker)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Types
+        run: npx tsc --noEmit
+
+      - name: Tests unitaires
+        run: npm run test:unit
+
+      # Sans aucune variable d'API : le build ne doit jamais appeler le backend (ADR-03).
+      - name: Build de production
+        run: npm run build

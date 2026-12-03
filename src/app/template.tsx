@@ -2,7 +2,9 @@
 
 import { motion } from "motion/react";
 import { useEffect, type ReactNode } from "react";
+import { useSiteLogos } from "@/components/layout/SiteLogos";
 import { Logo } from "@/components/ui/BrandMark";
+import { useStill } from "@/components/edit/EditContext";
 
 let firstRender = true;
 
@@ -11,7 +13,10 @@ let firstRender = true;
  * Skipped on the initial load so content is visible immediately.
  */
 export default function Template({ children }: { children: ReactNode }) {
-  const animate = !firstRender;
+  // Draft mode: no curtain, the page is there at once (§8.6).
+  const still = useStill();
+  const animate = !firstRender && !still;
+  const logos = useSiteLogos();
 
   useEffect(() => {
     firstRender = false;
@@ -33,7 +38,7 @@ export default function Template({ children }: { children: ReactNode }) {
             animate={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
           >
-            <Logo tone="light" />
+            <Logo tone="light" logos={logos} />
           </motion.span>
         </motion.div>
       ) : null}

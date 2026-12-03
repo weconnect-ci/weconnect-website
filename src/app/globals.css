@@ -6,6 +6,7 @@
 @import "../styles/pages.css";
 @import "../styles/content.css";
 @import "../styles/responsive.css";
+@import "../styles/edit.css";
 
 @theme inline {
   --font-display: var(--font-syne), system-ui, sans-serif;

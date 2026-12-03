@@ -3,14 +3,22 @@ import { EventCard } from "@/components/events/EventCard";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { sortedActions } from "@/content/actions";
-import { pastEvents, upcomingEvents } from "@/content/events";
+import { headingKeys } from "@/lib/edit/keys";
+import type { AchievementSummary, EventSummary, LayoutUi, PageSections } from "@/lib/types";
 
-/** "À la une": next (or latest) event and latest action. */
-export function Highlights() {
-  const event = upcomingEvents()[0] ?? pastEvents()[0];
-  const action = sortedActions()[0];
-  if (!event && !action) return null;
+/** "À la une": the highlighted event and achievement (`relations` of the home page). */
+export function Highlights({
+  content,
+  event,
+  achievement,
+  ui,
+}: {
+  content: PageSections["home"]["highlights"];
+  event: EventSummary | null;
+  achievement: AchievementSummary | null;
+  ui: LayoutUi;
+}) {
+  if (!event && !achievement) return null;
 
   return (
     <section className="section section-fog" aria-labelledby="highlights-title">
@@ -18,28 +26,41 @@ export function Highlights() {
         <div className="section-head-row">
           <SectionHeading
             id="highlights-title"
-            kicker="À la une"
-            title="La vie de la communauté."
-            accents={["vie"]}
+            kicker={content.kicker}
+            title={content.title}
+            accents={content.title_accents}
+            edit={headingKeys("home.highlights")}
           />
           <Reveal className="section-head-actions" delay={0.2}>
-            <ButtonLink href="/evenements" variant="outline" arrow={false} magnetic={false}>
-              Événements
+            <ButtonLink
+              href="/evenements"
+              variant="outline"
+              arrow={false}
+              magnetic={false}
+              edit={{ label: "home.highlights.events_button_label" }}
+            >
+              {content.events_button_label}
             </ButtonLink>
-            <ButtonLink href="/actions" variant="outline" arrow={false} magnetic={false}>
-              Actions
+            <ButtonLink
+              href="/actions"
+              variant="outline"
+              arrow={false}
+              magnetic={false}
+              edit={{ label: "home.highlights.achievements_button_label" }}
+            >
+              {content.achievements_button_label}
             </ButtonLink>
           </Reveal>
         </div>
         <Stagger className="highlights-grid">
           {event ? (
             <StaggerItem>
-              <EventCard event={event} />
+              <EventCard event={event} labels={ui} />
             </StaggerItem>
           ) : null}
-          {action ? (
+          {achievement ? (
             <StaggerItem>
-              <ActionCard action={action} />
+              <ActionCard achievement={achievement} ctaLabel={ui.achievement_card_cta} />
             </StaggerItem>
           ) : null}
         </Stagger>

@@ -1,15 +1,24 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { getLenis } from "@/components/layout/SmoothScroll";
 import { easeOut } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
-import { images, type ImageKey } from "@/lib/images";
+import { MediaImage } from "@/components/ui/MediaImage";
+import { fullscreenImageProps } from "@/lib/media";
+import type { GalleryItem } from "@/lib/types";
+import { useStill } from "@/components/edit/EditContext";
 
-/** Photo grid with a full-screen lightbox (keyboard: ← → Échap). */
-export function Gallery({ items }: { items: ImageKey[] }) {
+export type LightboxLabels = { close: string; previous: string; next: string };
+
+/**
+ * Photo grid with a full-screen lightbox (keyboard: ← → Échap). A low-resolution photo opens at
+ * its natural size at most, never stretched to the screen (ARCHITECTURE §10.3).
+ */
+export function Gallery({ items, labels }: { items: GalleryItem[]; labels: LightboxLabels }) {
+  // Draft mode: rendered in its final state (§8.6).
+  const still = useStill();
   const [open, setOpen] = useState<number | null>(null);
 
   const close = useCallback(() => setOpen(null), []);
@@ -33,29 +42,27 @@ export function Gallery({ items }: { items: ImageKey[] }) {
     };
   }, [open, close, step]);
 
-  const current = open === null ? null : images[items[open]];
+  const current = open === null ? null : items[open];
 
   return (
     <>
       <div className="gallery">
-        {items.map((key, i) => (
+        {items.map((item, i) => (
           <motion.button
-            key={`${key}-${i}`}
+            key={`${item.media.id}-${i}`}
             type="button"
             className="gallery-item"
             onClick={() => setOpen(i)}
-            initial={{ opacity: 0, y: 30 }}
+            initial={still ? false : { opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.7, ease: easeOut, delay: (i % 3) * 0.08 }}
           >
-            <Image
-              src={images[key].src}
-              alt={images[key].alt}
+            <MediaImage
+              media={item.media}
               fill
               sizes="(min-width: 960px) 33vw, 50vw"
-              placeholder="blur"
-              style={{ objectFit: "cover", objectPosition: images[key].position }}
+              style={{ objectFit: "cover" }}
             />
             <span className="gallery-zoom" aria-hidden="true">
               <Icon name="plus" className="icon-sm" strokeWidth={2.4} />
@@ -70,7 +77,7 @@ export function Gallery({ items }: { items: ImageKey[] }) {
             className="lightbox"
             role="dialog"
             aria-modal="true"
-            aria-label={current.alt}
+            aria-label={current.media.alt}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -85,15 +92,9 @@ export function Gallery({ items }: { items: ImageKey[] }) {
               transition={{ duration: 0.45, ease: easeOut }}
               onClick={(e) => e.stopPropagation()}
             >
-              <Image
-                src={current.src}
-                alt={current.alt}
-                fill
-                sizes="100vw"
-                style={{ objectFit: "contain" }}
-              />
+              <MediaImage media={current.media} blur={false} focal={false} {...fullscreenImageProps(current.media)} />
             </motion.div>
-            <button type="button" className="lightbox-btn lightbox-close" onClick={close} aria-label="Fermer">
+            <button type="button" className="lightbox-btn lightbox-close" onClick={close} aria-label={labels.close}>
               <Icon name="plus" className="icon-md" strokeWidth={2} />
             </button>
             {items.length > 1 ? (
@@ -105,7 +106,7 @@ export function Gallery({ items }: { items: ImageKey[] }) {
                     e.stopPropagation();
                     step(-1);
                   }}
-                  aria-label="Photo précédente"
+                  aria-label={labels.previous}
                 >
                   <Icon name="arrow" className="icon-md" strokeWidth={2} />
                 </button>
@@ -116,13 +117,13 @@ export function Gallery({ items }: { items: ImageKey[] }) {
                     e.stopPropagation();
                     step(1);
                   }}
-                  aria-label="Photo suivante"
+                  aria-label={labels.next}
                 >
                   <Icon name="arrow" className="icon-md" strokeWidth={2} />
                 </button>
               </>
             ) : null}
-            <p className="lightbox-caption">{current.alt}</p>
+            <p className="lightbox-caption">{current.caption ?? current.media.alt}</p>
           </motion.div>
         ) : null}
       </AnimatePresence>

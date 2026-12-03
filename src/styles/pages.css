@@ -1270,3 +1270,396 @@ a.contact-card:hover .contact-card-arrow {
     color: rgba(255, 255, 255, 0.85);
   }
 }
+
+/* ——— Bureau (Q3) : des visages et des noms ——— */
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: clamp(1.5rem, 3vw, 2.25rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member-photo {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle at 80% 15%, rgba(26, 107, 181, 0.6), transparent 55%),
+    linear-gradient(160deg, var(--wc-blue-deep), var(--wc-blue-night));
+}
+
+.member-initials {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 5vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--wc-white);
+}
+
+.member-initials::after {
+  content: "";
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--wc-orange);
+}
+
+.member-body {
+  position: relative;
+  padding: 1.1rem 3.5rem 0 0;
+}
+
+.member-position {
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--wc-blue-bright);
+}
+
+.member-name {
+  margin: 0;
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.member-job,
+.member-origin {
+  margin: 0.35rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--wc-muted);
+}
+
+.member-origin {
+  font-size: 0.88rem;
+}
+
+.member-linkedin {
+  position: absolute;
+  top: 1rem;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--wc-line);
+  border-radius: 50%;
+  color: var(--wc-blue);
+  transition: background-color 0.3s var(--ease), color 0.3s var(--ease), border-color 0.3s var(--ease);
+}
+
+.member-linkedin:hover {
+  border-color: var(--wc-blue);
+  background: var(--wc-blue);
+  color: var(--wc-white);
+}
+
+.member-linkedin-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+/* ——— Payment return (/paiement/retour) ——— */
+/* Blue band under the header (light links stay readable), then the card on fog. */
+.pay-return-section {
+  padding-top: calc(var(--nav-h) + clamp(2.5rem, 6vw, 4rem));
+  background:
+    radial-gradient(circle at 85% 0%, rgba(26, 107, 181, 0.55), transparent 45%) top / 100% clamp(16rem, 34vw, 22rem) no-repeat,
+    linear-gradient(160deg, var(--wc-blue-deep), var(--wc-blue-night)) top / 100% clamp(16rem, 34vw, 22rem) no-repeat,
+    var(--wc-fog);
+}
+
+.pay-return {
+  display: grid;
+  justify-items: start;
+  gap: 0;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: clamp(1.75rem, 5vw, 3.25rem);
+  border-radius: var(--radius-lg);
+  background: var(--wc-white);
+  border: 1px solid var(--wc-mist);
+  box-shadow: 0 30px 60px -40px rgba(4, 78, 143, 0.35);
+}
+
+.pay-return-visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-bottom: 1.75rem;
+  border-radius: 50%;
+  background: var(--wc-fog);
+  color: var(--wc-blue);
+}
+
+.pay-return-icon {
+  width: 2rem;
+  height: 2rem;
+}
+
+.pay-return.is-success .pay-return-visual {
+  background: var(--wc-blue);
+  color: var(--wc-white);
+}
+
+.pay-return.is-failed .pay-return-visual,
+.pay-return.is-not_found .pay-return-visual {
+  background: #fdeeee;
+  color: #b42318;
+}
+
+.pay-return.is-expired .pay-return-visual {
+  background: rgba(243, 146, 0, 0.16);
+  color: var(--wc-ink);
+}
+
+.pay-return.is-ussd .pay-return-visual {
+  background: var(--wc-orange);
+  color: var(--wc-ink);
+}
+
+/* Waiting: a ring turns around the icon (still when motion is reduced). */
+.pay-return-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  border-top-color: var(--wc-orange);
+  border-right-color: var(--wc-orange);
+  animation: pay-return-spin 1.1s linear infinite;
+}
+
+@keyframes pay-return-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pay-return-kicker {
+  margin-bottom: 0.9rem;
+}
+
+.pay-return-state {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.pay-return-title {
+  margin: 0;
+  max-width: 22ch;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 4.5vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--wc-ink);
+  text-wrap: balance;
+}
+
+.pay-return-text {
+  margin: 0;
+  max-width: 52ch;
+  font-size: 1.05rem;
+  color: var(--wc-muted);
+}
+
+.pay-return-hint {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-radius: 1rem;
+  background: var(--wc-fog);
+  font-size: 0.92rem;
+  color: var(--wc-ink);
+}
+
+.pay-return-hint.is-alert {
+  background: #fdeeee;
+  color: #7a1d1d;
+}
+
+.pay-return-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  margin: 2rem 0 0;
+  border-top: 1px solid var(--wc-mist);
+}
+
+.pay-return-facts div {
+  padding: 1rem 0 0;
+  min-width: 0;
+}
+
+.pay-return-facts .is-wide {
+  grid-column: 1 / -1;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--wc-mist);
+}
+
+.pay-return-facts dt {
+  margin-bottom: 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--wc-orange-deep);
+}
+
+.pay-return-facts dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--wc-ink);
+  overflow-wrap: anywhere;
+}
+
+.pay-return-facts .is-amount {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--wc-blue);
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-return-facts .is-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+
+.pay-return-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.pay-return-actions .btn:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.pay-retry {
+  width: 100%;
+  margin-top: 2rem;
+}
+
+.pay-methods {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pay-methods legend {
+  margin-bottom: 0.85rem;
+  font-weight: 700;
+  color: var(--wc-ink);
+}
+
+.pay-methods-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+.pay-method {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 56px;
+  padding: 0.6rem 0.85rem;
+  border-radius: 1rem;
+  border: 1.5px solid var(--wc-line);
+  background: var(--wc-white);
+  cursor: pointer;
+  transition: border-color 0.3s ease, background-color 0.3s ease;
+}
+
+.pay-method:hover {
+  border-color: var(--wc-blue-bright);
+}
+
+.pay-method input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pay-method:has(input:checked) {
+  border-color: var(--wc-blue);
+  background: var(--wc-fog);
+  box-shadow: inset 0 0 0 1px var(--wc-blue);
+}
+
+.pay-method:has(input:focus-visible) {
+  outline: 3px solid var(--wc-orange);
+  outline-offset: 2px;
+}
+
+.pay-method-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--wc-ink);
+}
+
+/* Brand colour and initials of each method, text AA (no brand logo embedded). */
+.pay-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.7rem;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.pay-mark.is-wave { background: #1dc8ff; color: var(--wc-ink); }
+.pay-mark.is-orange { background: #ff7900; color: var(--wc-ink); }
+.pay-mark.is-mtn { background: #ffcc00; color: var(--wc-ink); }
+.pay-mark.is-moov { background: #0066b3; color: #fff; }
+.pay-mark.is-djamo { background: #16163f; color: #fff; }
+
+.pay-return-back {
+  margin-top: 1.75rem;
+}
+
+.pay-return-back .back-link-icon {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pay-return-ring {
+    animation: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .pay-return-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pay-methods-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

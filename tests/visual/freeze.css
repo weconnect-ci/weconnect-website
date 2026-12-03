@@ -1,0 +1,25 @@
+/* Applied while a capture is taken: hides what is random or never stops moving. */
+
+/* Network constellation: random node positions, redrawn on every frame. */
+canvas.network-canvas {
+  visibility: hidden !important;
+}
+
+/* Marquee: its offset depends on the time spent on the page. */
+.marquee-track {
+  transform: none !important;
+}
+
+/* Custom cursor: follows the pointer. */
+.cursor-dot,
+.cursor-ring {
+  visibility: hidden !important;
+}
+
+/* Forced compositing layers keep the raster scale of their last animation frame,
+   which makes text antialiasing depend on timing. Without them the raster is stable. */
+*,
+*::before,
+*::after {
+  will-change: auto !important;
+}

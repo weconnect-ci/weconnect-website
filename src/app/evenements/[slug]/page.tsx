@@ -1,96 +1,165 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Countdown } from "@/components/events/Countdown";
-import { EventCard } from "@/components/events/EventCard";
+import { countdownLabels, EventCard, eventPlace, eventWhen } from "@/components/events/EventCard";
+import { RegistrationForm } from "@/components/events/RegistrationForm";
+import { TicketList } from "@/components/events/TicketList";
+import { Editable } from "@/components/edit/Editable";
+import { Icon } from "@/components/ui/Icon";
 import { Stagger, StaggerItem } from "@/components/motion/Reveal";
-import { ButtonLink } from "@/components/ui/Button";
 import { PageHero } from "@/components/ui/PageHero";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { StoryBody } from "@/components/ui/StoryBody";
-import { events, formatDate, getEvent, isUpcoming } from "@/content/events";
-import { images } from "@/lib/images";
-import { siteConfig } from "@/lib/site";
+import { getEvent, getEvents, getPage, getSite } from "@/lib/api/queries";
+import { eventJsonLd, jsonLd } from "@/lib/json-ld";
+import { shareImage } from "@/lib/media";
+import { sectionContent } from "@/lib/sections";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export const revalidate = 3600;
-
-export function generateStaticParams() {
-  return events.map((e) => ({ slug: e.slug }));
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const event = getEvent((await params).slug);
+  const event = await getEvent((await params).slug);
   if (!event) return {};
+  const image = event.seo.og_image ?? event.cover;
   return {
-    title: event.title,
-    description: event.excerpt,
+    title: event.seo.meta_title ?? event.title,
+    description: event.seo.meta_description ?? event.excerpt,
     alternates: { canonical: `/evenements/${event.slug}` },
-    openGraph: { images: [images[event.cover].src.src] },
+    ...(image ? { openGraph: { images: [shareImage(image)] } } : {}),
   };
 }
 
 export default async function EventPage({ params }: Props) {
-  const event = getEvent((await params).slug);
+  const event = await getEvent((await params).slug);
   if (!event) notFound();
 
-  const upcoming = isUpcoming(event);
-  const others = events.filter((e) => e.slug !== event.slug).slice(0, 3);
-  const jsonLd = event.date
-    ? {
-        "@context": "https://schema.org",
-        "@type": "Event",
-        name: event.title,
-        description: event.excerpt,
-        startDate: event.date,
-        eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-        location: {
-          "@type": "Place",
-          name: event.location ?? siteConfig.location,
-          address: { "@type": "PostalAddress", addressLocality: "Abidjan", addressCountry: "CI" },
-        },
-        organizer: { "@type": "Organization", name: siteConfig.name, url: siteConfig.url },
-        image: `${siteConfig.url}${images[event.cover].src.src}`,
-      }
-    : null;
+  const [site, template, all] = await Promise.all([
+    getSite(),
+    getPage("event_detail"),
+    getEvents({ scope: "all" }),
+  ]);
+  const { ui } = site.layout;
+  const labels = sectionContent(template, "labels");
+  const upcoming = event.temporal === "upcoming";
+  // Cancelled (contract backend F7 §8): « Annulé », no registration, no tariff, no countdown.
+  const cancelled = event.status === "cancelled";
+  // Registration (§13 step 9): our form (`internal`), the organiser's link (`external`), or none.
+  const internal = upcoming && !cancelled && event.registration.mode === "internal";
+  const others = all.filter((e) => e.slug !== event.slug).slice(0, 3);
+  const structuredData = eventJsonLd(event, site);
+  const when = eventWhen(event, ui.date_tbc);
+  const place = eventPlace(event);
+  const register = internal
+    ? "#inscription"
+    : upcoming && !cancelled && event.registration.mode === "external"
+      ? event.registration.external_url
+      : null;
+  const status = cancelled ? ui.cancelled_badge : upcoming ? labels.kicker_upcoming : labels.kicker_past;
+  const formatLabel = event.format
+    ? { in_person: labels.format_in_person, online: labels.format_online, hybrid: labels.format_hybrid }[event.format]
+    : (event.category?.name ?? null);
 
   return (
     <>
-      {jsonLd ? (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      ) : null}
+      {structuredData ? <script {...jsonLd(structuredData)} /> : null}
       <PageHero
-        kicker={`${upcoming ? "À venir" : "Événement passé"} · ${event.category}`}
-        image={event.cover}
-        title={event.title}
+        content={{
+          kicker: event.category ? `${status} · ${event.category.name}` : status,
+          title: event.title,
+          title_accents: [],
+          lead: event.excerpt,
+          image: event.cover,
+          buttons: register ? [{ label: labels.register_label, href: register }] : [],
+        }}
+        scrollCue={ui.scroll_cue}
         compact
-        lead={event.excerpt}
-      >
-        {upcoming && event.registrationUrl ? (
-          <ButtonLink href={event.registrationUrl}>S’inscrire</ButtonLink>
-        ) : null}
-      </PageHero>
+        edit={{
+          kicker: cancelled
+            ? "layout.ui.cancelled_badge"
+            : upcoming
+              ? "event_detail.labels.kicker_upcoming"
+              : "event_detail.labels.kicker_past",
+          buttons: [{ label: "event_detail.labels.register_label" }],
+        }}
+      />
 
       <StoryBody
-        body={event.body}
-        back={{ href: "/evenements", label: "Tous les événements" }}
-        gallery={event.gallery}
+        bodyHtml={event.body_html}
+        back={{ href: "/evenements", label: labels.back_label, editKey: "event_detail.labels.back_label" }}
+        notice={
+          cancelled ? (
+            <div className="event-cancelled" role="note">
+              <Icon name="alert" className="event-cancelled-icon" />
+              <div>
+                <Editable as="strong" k="layout.ui.cancelled_badge" value={ui.cancelled_badge} />
+                <Editable as="p" k="event_detail.labels.cancelled_notice" value={labels.cancelled_notice} />
+              </div>
+            </div>
+          ) : null
+        }
+        gallery={event.galleries.flatMap((g) => g.items)}
+        galleryKicker={ui.gallery_kicker}
+        lightboxLabels={{ close: ui.lightbox_close, previous: ui.lightbox_previous, next: ui.lightbox_next }}
         meta={[
-          { icon: "calendar", label: "Date", value: `${formatDate(event.date)}${event.time ? ` · ${event.time}` : ""}` },
-          ...(event.location ? [{ icon: "pin" as const, label: "Lieu", value: event.location }] : []),
-          { icon: "spark", label: "Format", value: event.category },
+          {
+            icon: "calendar",
+            label: labels.meta_date,
+            labelKey: "event_detail.labels.meta_date",
+            value: `${when.date}${when.time ? ` · ${when.time}` : ""}`,
+            valueKey: event.starts_at ? undefined : "layout.ui.date_tbc",
+          },
+          ...(place ? [{ icon: "pin" as const, label: labels.meta_place, labelKey: "event_detail.labels.meta_place" as const, value: place }] : []),
+          // The format label, or the category for an event without a format (the current events).
+          ...(formatLabel
+            ? [
+                {
+                  icon: "spark" as const,
+                  label: labels.meta_format,
+                  labelKey: "event_detail.labels.meta_format" as const,
+                  value: formatLabel,
+                  valueKey: event.format ? (`event_detail.labels.format_${event.format}` as const) : undefined,
+                },
+              ]
+            : []),
         ]}
-        aside={upcoming && event.date ? <Countdown date={event.date} /> : null}
+        aside={
+          cancelled ? null : (
+            <>
+              <TicketList tickets={event.ticket_types} labels={labels} ui={ui} />
+              {upcoming && event.starts_at ? <Countdown startsAt={event.starts_at} labels={countdownLabels(ui)} /> : null}
+            </>
+          )
+        }
       />
+
+      {internal ? (
+        <RegistrationForm
+          apiUrl={process.env.WC_PUBLIC_API_URL ?? ""}
+          slug={event.slug}
+          opensAt={event.registration.opens_at}
+          content={sectionContent(template, "registration")}
+          labels={labels}
+          ui={ui}
+          errors={site.layout.errors}
+          legal={site.legal}
+          specialties={template.collections.specialties ?? []}
+          cohorts={template.collections.cohorts ?? []}
+        />
+      ) : null}
 
       {others.length ? (
         <section className="section" aria-labelledby="others-title">
           <div className="container">
-            <SectionHeading id="others-title" kicker="Encore plus" title="D’autres rendez-vous." />
+            <SectionHeading
+              id="others-title"
+              kicker={labels.others_kicker}
+              title={labels.others_title}
+              edit={{ kicker: "event_detail.labels.others_kicker", title: "event_detail.labels.others_title" }}
+            />
             <Stagger className="events-grid">
               {others.map((e) => (
                 <StaggerItem key={e.slug}>
-                  <EventCard event={e} />
+                  <EventCard event={e} labels={ui} />
                 </StaggerItem>
               ))}
             </Stagger>

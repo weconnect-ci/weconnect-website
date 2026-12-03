@@ -6,25 +6,28 @@ import {
   useScroll,
   useTransform,
 } from "motion/react";
-import Image from "next/image";
 import { useRef, type ReactNode } from "react";
 import { easeOut } from "@/components/motion/Reveal";
-import { images, type ImageKey } from "@/lib/images";
+import { MediaImage } from "@/components/ui/MediaImage";
+import type { Media } from "@/lib/types";
+import { useEditable, useEditValue, useStill } from "@/components/edit/EditContext";
+import type { EditKey } from "@/lib/edit/registry.gen";
 
 /**
  * Framed photo: reveals with a clip-path wipe when it enters the viewport and
  * drifts inside its frame while scrolling (parallax).
  */
 export function Photo({
-  name,
+  media: source,
   className,
   sizes = "(min-width: 960px) 50vw, 100vw",
   priority = false,
   parallax = 40,
   reveal = true,
   decorative = false,
+  edit,
 }: {
-  name: ImageKey;
+  media: Media;
   className?: string;
   sizes?: string;
   priority?: boolean;
@@ -33,30 +36,34 @@ export function Photo({
   reveal?: boolean;
   /** Empty alt when the photo is purely decorative. */
   decorative?: boolean;
+  /** Image zone of the frame (`data-edit`), replaced live in edit mode. */
+  edit?: EditKey;
 }) {
-  const img = images[name];
+  const [media, attrs] = useEditable(edit, source);
   const reduce = useReducedMotion();
-  const image = (
-    <Image
-      src={img.src}
-      alt={decorative ? "" : img.alt}
+  const still = useStill();
+  // An image removed live by the admin leaves an empty frame.
+  const image = !media ? null : (
+    <MediaImage
+      media={media}
+      alt={decorative ? "" : media.alt}
       fill
       sizes={sizes}
-      placeholder="blur"
       priority={priority}
-      style={{ objectFit: "cover", objectPosition: img.position }}
+      style={{ objectFit: "cover" }}
     />
   );
 
   return (
     <motion.div
       className={`photo ${className ?? ""}`.trim()}
-      initial={reveal && !reduce ? { clipPath: "inset(100% 0% 0% 0%)" } : false}
+      initial={reveal && !reduce && !still ? { clipPath: "inset(100% 0% 0% 0%)" } : false}
       whileInView={{ clipPath: "inset(0% 0% 0% 0%)" }}
       viewport={{ once: true, margin: "0px 0px -10% 0px" }}
       transition={{ duration: 1.2, ease: easeOut }}
+      {...attrs}
     >
-      {parallax && !reduce ? (
+      {parallax && !reduce && !still ? (
         <ParallaxLayer distance={parallax}>{image}</ParallaxLayer>
       ) : (
         <div className="photo-inner" style={{ inset: 0 }}>
@@ -83,26 +90,22 @@ function ParallaxLayer({ distance, children }: { distance: number; children: Rea
 
 /** Full-bleed background photo for heroes and banners (behind a brand overlay). */
 export function PhotoBackdrop({
-  name,
+  media: source,
   priority = false,
   className,
+  edit,
 }: {
-  name: ImageKey;
+  media: Media;
   priority?: boolean;
   className?: string;
+  /** Live value of the image zone; its `data-edit` sits on the section, which receives the clicks. */
+  edit?: EditKey;
 }) {
-  const img = images[name];
+  const media = useEditValue(edit, source);
+  if (!media) return null;
   return (
     <div className={`photo-backdrop ${className ?? ""}`.trim()} aria-hidden="true">
-      <Image
-        src={img.src}
-        alt=""
-        fill
-        sizes="100vw"
-        placeholder="blur"
-        priority={priority}
-        style={{ objectFit: "cover", objectPosition: img.position }}
-      />
+      <MediaImage media={media} alt="" fill sizes="100vw" priority={priority} style={{ objectFit: "cover" }} />
     </div>
   );
 }

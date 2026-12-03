@@ -1,7 +1,9 @@
 "use client";
 
 import { motion, type Variants } from "motion/react";
+import { useEditable, useEditValue, useStill } from "@/components/edit/EditContext";
 import { easeOut } from "@/components/motion/Reveal";
+import type { EditKey } from "@/lib/edit/registry.gen";
 
 type Tag = "h1" | "h2" | "h3" | "p" | "span" | "div";
 
@@ -18,6 +20,9 @@ type SplitTextProps = {
   /** Words rendered with the accent class. */
   accents?: string[];
   id?: string;
+  /** Zone of the text (`data-edit` in edit mode) and of its accent words (§8.6). */
+  editKey?: EditKey;
+  accentsKey?: EditKey;
 };
 
 const inner: Variants = {
@@ -37,12 +42,18 @@ export function SplitText({
   delay = 0,
   stagger,
   trigger = "view",
-  accents = [],
+  accents: accentWords = [],
   id,
+  editKey,
+  accentsKey,
 }: SplitTextProps) {
   const MotionTag = motion[as];
+  // The admin's live value is split again by React: the split DOM is never edited by hand.
+  const [current, attrs] = useEditable(editKey, text);
+  const accents = useEditValue(accentsKey, accentWords);
+  const still = useStill();
   // French typography: keep ? ! : ; glued to the previous word (non-breaking space).
-  const words = text.replace(/ ([?!:;])/g, "\u00a0$1").split(" ");
+  const words = current.replace(/ ([?!:;])/g, "\u00a0$1").split(" ");
   const step = stagger ?? (by === "char" ? 0.03 : 0.07);
 
   const container: Variants = {
@@ -63,9 +74,10 @@ export function SplitText({
       id={id}
       className={className}
       variants={container}
-      initial="hidden"
-      aria-label={by === "char" ? text : undefined}
+      initial={still ? false : "hidden"}
+      aria-label={by === "char" ? current : undefined}
       {...triggerProps}
+      {...attrs}
     >
       {words.map((word, wi) => {
         const accent = accents.includes(word.replace(/[.,!?;:]/g, ""));

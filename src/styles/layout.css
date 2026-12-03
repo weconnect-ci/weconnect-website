@@ -412,11 +412,63 @@ html.menu-open {
 .footer-bottom {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   padding: 1.5rem 0 2rem;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 0.88rem;
+}
+
+.footer-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-social a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.85);
+  transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.footer-social a:hover {
+  color: var(--wc-ink);
+  border-color: var(--wc-orange);
+  background: var(--wc-orange);
+}
+
+.footer-social-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  transition: color 0.25s ease;
+}
+
+.footer-legal a:hover {
+  color: var(--wc-white);
 }
 
 /* ——— Scroll progress ——— */
@@ -496,4 +548,44 @@ html.menu-open {
   height: 64px;
   background: rgba(243, 146, 0, 0.14);
   border-color: rgba(243, 146, 0, 0.6);
+}
+
+/* ——— Uploaded logo (ADR-22) ———
+   Only rendered when the webmaster uploads a logo; the SVG logo above is untouched.
+   Both tones share one grid cell so a tone switch never moves the navigation. */
+.logo-art-stack {
+  display: inline-grid;
+  align-items: center;
+  justify-items: start;
+}
+
+.logo-art-stack > .logo-art {
+  grid-area: 1 / 1;
+}
+
+.logo-art.is-idle {
+  visibility: hidden;
+}
+
+.logo-art-svg {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.logo-art-image {
+  display: block;
+  width: auto;
+  height: var(--logo-h, 2.5rem);
+  max-width: 14rem;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.footer-logo {
+  --logo-h: 3.4rem;
+}
+
+.page-curtain-mark {
+  --logo-h: clamp(3.5rem, 8vw, 5.5rem);
 }
