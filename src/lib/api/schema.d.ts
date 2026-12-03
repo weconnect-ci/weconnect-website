@@ -109,6 +109,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dues/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retrouve les cotisations d'un membre
+         * @description Le membre se désigne par son code (WCM-…) et le téléphone de sa fiche. Réponse : son prénom
+         *     et ses échéances non payées ou partielles des appels ouverts (`no-store`), avec le reste dû
+         *     que le site affiche avant le paiement. Erreurs : 404 `member_not_found`, identique que le
+         *     code ou le téléphone soit faux ; 422 `validation_failed` ; 429 `too_many_requests` (5 par
+         *     minute et 20 par heure par IP, 10 par heure par code membre).
+         */
+        post: operations["v1.dues.lookup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dues/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Paie en ligne le reste dû d'une échéance
+         * @description **Aucun montant n'est envoyé** : le serveur facture exactement le reste dû de l'échéance
+         *     (Q15) ; un champ `amount` est ignoré. 201 `{ payment: { reference, amount, redirect_url,
+         *     confirmation } }`. Erreurs : 404 `member_not_found` (code ou téléphone faux) ; 409
+         *     `due_not_payable` (échéance d'un autre membre, payée, exonérée, appel clos, ou reste dû
+         *     inférieur au minimum d'un paiement en ligne) ; 422 `validation_failed` ; 429
+         *     `too_many_requests` (5 par minute et 20 par heure par IP, 10 par heure par code membre) ;
+         *     502 `payment_provider_unavailable` (Jèko n'a pas créé la demande : réessayer) ; 503
+         *     `payments_disabled`.
+         */
+        post: operations["v1.dues.pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events": {
         parameters: {
             query?: never;
@@ -560,6 +611,37 @@ export interface components {
         CollectionItemsResource: {
             [key: string]: unknown;
         }[];
+        /** DuePaymentResource */
+        DuePaymentResource: {
+            payment: {
+                amount: number;
+                /** @enum {string} */
+                confirmation: "redirect" | "ussd";
+                redirect_url: string | null;
+                reference: string;
+            };
+        };
+        /** DuesLookupResource */
+        DuesLookupResource: {
+            /** @constant */
+            currency: "XOF";
+            dues: {
+                amount_due: number;
+                amount_paid: number;
+                campaign: {
+                    due_date: string;
+                    title: string;
+                };
+                id: number;
+                payable_online: boolean;
+                remaining: number;
+                /** @enum {string} */
+                status: "unpaid" | "partial";
+            }[];
+            member: {
+                first_name: string;
+            };
+        };
         /** EventCollection */
         EventCollection: components["schemas"]["EventResource"][];
         /** EventDetailResource */
@@ -711,6 +793,15 @@ export interface components {
             title: string;
         };
         /**
+         * LookupDuesRequest
+         * @description Corps de POST /dues/lookup : code membre et téléphone (le format est normalisé par l'annuaire
+         *     des membres ; un format faux donne la même 404 qu'un code inconnu).
+         */
+        LookupDuesRequest: {
+            member_code: string;
+            phone: string;
+        };
+        /**
          * Media
          * @description Image de la médiathèque, partout où l'API sert une image (§6.1).
          */
@@ -783,6 +874,19 @@ export interface components {
                 meta_title: string | null;
                 og_image: components["schemas"]["Media"] | null;
             };
+        };
+        /**
+         * PayDueRequest
+         * @description Corps de POST /dues/pay. **Aucun montant** : un champ « amount » envoyé est ignoré, le serveur
+         *     prend le reste dû de l'échéance (Q15).
+         */
+        PayDueRequest: {
+            /** @enum {unknown} */
+            consent: "yes" | "on" | "1" | 1 | "true" | true;
+            due_id: number;
+            member_code: string;
+            payment_method: components["schemas"]["PaymentMethod"];
+            phone: string;
         };
         /** PaymentAttemptResource */
         PaymentAttemptResource: {
@@ -1326,6 +1430,84 @@ export interface operations {
                     "application/json": Record<string, never>;
                 };
             };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.dues.lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LookupDuesRequest"];
+            };
+        };
+        responses: {
+            /** @description `DuesLookupResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DuesLookupResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.dues.pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayDueRequest"];
+            };
+        };
+        responses: {
+            /** @description `DuePaymentResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DuePaymentResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {
