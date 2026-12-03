@@ -10,6 +10,8 @@ import { browserRequest, type BrowserResult } from "@/lib/api/browser";
 import type { components } from "@/lib/api/schema";
 import { fillTemplate, formatFcfa } from "@/lib/format";
 import { PAYMENT_METHODS, paymentMethod, type PaymentMethod } from "@/lib/payments";
+import { PayMark } from "@/components/payments/PayMark";
+import { registryGaps as gaps } from "@/lib/registry-gaps";
 import type { LayoutErrors, PageSections } from "@/lib/types";
 
 type Status = components["schemas"]["PaymentStatusResource"];
@@ -216,8 +218,14 @@ export function PaymentReturn({
 
   const text = () => {
     switch (view) {
-      case "success":
+      case "success": {
+        // A membership due has its own message (C83): no ticket, no QR code. Registry gap until
+        // Backend adds `payment_return.states.success_dues_text` (F11b); then an <Editable>.
+        if (status?.payable.type === "membership_due") {
+          return <p className="pay-return-text">{gaps["payment_return.states.success_dues_text"]}</p>;
+        }
         return <Editable as="p" className="pay-return-text" k="payment_return.states.success_text" value={content.success_text} />;
+      }
       case "failed":
         return <Editable as="p" className="pay-return-text" k="payment_return.states.failed_text" value={content.failed_text} />;
       case "expired":
@@ -323,9 +331,7 @@ export function PaymentReturn({
                       setError(null);
                     }}
                   />
-                  <span className={`pay-mark is-${m.value}`} aria-hidden="true">
-                    {m.mark}
-                  </span>
+                  <PayMark method={m.value} mark={m.mark} logo={m.logo} />
                   <span className="pay-method-name" translate="no">
                     {m.name}
                   </span>

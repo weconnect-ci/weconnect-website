@@ -1620,7 +1620,8 @@ a.contact-card:hover .contact-card-arrow {
   color: var(--wc-ink);
 }
 
-/* Brand colour and initials of each method, text AA (no brand logo embedded). */
+/* Logo of each method (public/images/paiement), or initials on the brand colour as the fallback
+   for a code without a logo (text AA). */
 .pay-mark {
   display: grid;
   flex: none;
@@ -1632,6 +1633,14 @@ a.contact-card:hover .contact-card-arrow {
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.02em;
+}
+
+.pay-mark.is-logo {
+  display: block;
+  object-fit: cover;
+  /* Drawn over the image: keeps the white Orange logo distinct from a white card. */
+  outline: 1px solid rgb(15 28 46 / 10%);
+  outline-offset: -1px;
 }
 
 .pay-mark.is-wave { background: #1dc8ff; color: var(--wc-ink); }
@@ -1661,5 +1670,317 @@ a.contact-card:hover .contact-card-arrow {
 
   .pay-methods-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ——— Cotisation (/cotisation) et « Vérifier un paiement » (/cotisation/verifier) ——— */
+.dues-narrow {
+  max-width: 52rem;
+}
+
+/* Focused after a refused call (keeps the keyboard position); outlined for the keyboard only. */
+.form-error[tabindex]:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.dues-help {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--wc-muted);
+}
+
+.dues-found {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.dues-found-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.dues-greeting {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 3vw, 1.8rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--wc-ink);
+}
+
+.dues-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--wc-blue);
+  cursor: pointer;
+}
+
+.dues-change:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.dues-change:focus-visible {
+  outline: 3px solid var(--wc-orange);
+  outline-offset: 2px;
+  border-radius: 0.4rem;
+}
+
+.dues-change-icon {
+  width: 1rem;
+  height: 1rem;
+  transform: rotate(180deg);
+}
+
+.dues-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.dues-card {
+  position: relative;
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: 1.1rem;
+  border: 1.5px solid var(--wc-line);
+  background: var(--wc-white);
+}
+
+.dues-card.is-choice {
+  padding-right: 3.25rem;
+  cursor: pointer;
+  transition: border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.dues-card.is-choice:hover {
+  border-color: var(--wc-blue-bright);
+}
+
+.dues-card.is-choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dues-card.is-choice:has(input:checked) {
+  border-color: var(--wc-blue);
+  background: var(--wc-fog);
+  box-shadow: inset 0 0 0 1px var(--wc-blue);
+}
+
+.dues-card.is-choice:has(input:focus-visible) {
+  outline: 3px solid var(--wc-orange);
+  outline-offset: 2px;
+}
+
+.dues-card.is-choice:has(input:checked) .ticket-option-check {
+  border-color: var(--wc-orange);
+  background: var(--wc-orange);
+  color: var(--wc-ink);
+}
+
+.dues-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+}
+
+.dues-card-title {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--wc-ink);
+}
+
+.dues-card-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--wc-fog);
+  color: var(--wc-ink);
+}
+
+.dues-card-status.is-partial,
+.dues-card-status.is-pending {
+  background: rgba(243, 146, 0, 0.16);
+  color: #8a4b00;
+}
+
+.dues-card-status.is-success {
+  background: #e6f4ea;
+  color: #13753f;
+}
+
+.dues-card-status.is-failed,
+.dues-card-status.is-cancelled {
+  background: #fbeae8;
+  color: #b03a2e;
+}
+
+.dues-card-date {
+  font-size: 0.9rem;
+  color: var(--wc-muted);
+}
+
+.dues-card-amounts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0.25rem 0 0;
+}
+
+.dues-card-amounts dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wc-muted);
+}
+
+.dues-card-amounts dd {
+  margin: 0.15rem 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--wc-ink);
+}
+
+.dues-card-amounts .is-rest dd {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--wc-blue);
+}
+
+.dues-card-bar {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--wc-mist);
+}
+
+.dues-card-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--wc-orange);
+}
+
+.dues-card-note {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #8a4b00;
+}
+
+.dues-total-note {
+  max-width: 30ch;
+  font-size: 0.82rem;
+  color: var(--wc-muted);
+}
+
+.verify {
+  display: grid;
+  gap: 2rem;
+}
+
+.verify-result {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--wc-mist);
+}
+
+.verify-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.verify-card {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: 1.1rem;
+  border: 1.5px solid var(--wc-line);
+  background: var(--wc-white);
+}
+
+.verify-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.verify-card-amount {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--wc-ink);
+}
+
+.verify-card-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1.25rem;
+  margin: 0;
+}
+
+.verify-card-facts .is-wide {
+  grid-column: 1 / -1;
+}
+
+.verify-card-facts dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wc-muted);
+}
+
+.verify-card-facts dd {
+  margin: 0.15rem 0 0;
+  color: var(--wc-ink);
+}
+
+.verify-card-facts .is-code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.verify-card-method {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+@media (max-width: 520px) {
+  .dues-card-amounts {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .dues-card-amounts .is-rest {
+    grid-column: 1 / -1;
+  }
+
+  .verify-card-facts {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

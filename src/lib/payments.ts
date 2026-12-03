@@ -1,14 +1,16 @@
 /**
- * Mobile money methods offered by Jèko (ARCHITECTURE §9): brand names and colours, fixed like the
- * « WE.CONNECT » wordmark (no brand logo embedded, initials on the brand colour, text AA).
+ * Mobile money methods offered by Jèko (ARCHITECTURE §9): brand names, logos and initials.
+ * `logo`: square PNG (192 px) in public/images/paiement, named after the Jèko code, taken from
+ * Jèko's site (Djamo: its app icon); `mark`: initials on the brand colour, the fallback for a
+ * code without a logo.
  * `ussd`: the payer confirms on the phone (MTN, Moov); the others go through Jèko's page.
  */
 export const PAYMENT_METHODS = [
-  { value: "wave", name: "Wave", mark: "W", ussd: false },
-  { value: "orange", name: "Orange Money", mark: "OM", ussd: false },
-  { value: "mtn", name: "MTN MoMo", mark: "MTN", ussd: true },
-  { value: "moov", name: "Moov Money", mark: "M", ussd: true },
-  { value: "djamo", name: "Djamo", mark: "D", ussd: false },
+  { value: "wave", name: "Wave", mark: "W", logo: "/images/paiement/wave.png", ussd: false },
+  { value: "orange", name: "Orange Money", mark: "OM", logo: "/images/paiement/orange.png", ussd: false },
+  { value: "mtn", name: "MTN MoMo", mark: "MTN", logo: "/images/paiement/mtn.png", ussd: true },
+  { value: "moov", name: "Moov Money", mark: "M", logo: "/images/paiement/moov.png", ussd: true },
+  { value: "djamo", name: "Djamo", mark: "D", logo: "/images/paiement/djamo.png", ussd: false },
 ] as const;
 
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]["value"];

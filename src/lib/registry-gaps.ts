@@ -37,6 +37,40 @@ export const registryGaps = {
   "event_detail.registration.submitting_label": "Envoi en cours…",
   "event_detail.registration.redirecting_label": "Ouverture du paiement…",
   "event_detail.registration.ticket_button": "Télécharger mon billet",
+
+  // Dues (§13 step 11, 10th design wave): /cotisation.
+  "dues.lookup.member_code_error": "Saisis ton code membre : il commence par WCM-.",
+  "dues.lookup.phone_error": "Saisis le numéro de téléphone enregistré sur ta fiche.",
+  "dues.lookup.searching_label": "Recherche en cours…",
+  "dues.lookup.change_label": "Changer de code membre",
+  /** `{first_name}`: first name of the member found. */
+  "dues.dues.greeting": "Bonjour {first_name} !",
+  /** `{date}`: due date of the campaign. */
+  "dues.dues.due_date_text": "À régler avant le {date}",
+  "dues.dues.choose_label": "Cotisation à régler",
+  "dues.dues.status_unpaid": "À payer",
+  "dues.dues.status_partial": "Payée en partie",
+  "dues.dues.offline_text": "Cette cotisation ne se règle pas en ligne : règle-la auprès du bureau, en main propre.",
+  "dues.dues.amount_note": "Le montant est fixé par l’association : tu règles exactement ce qu’il te reste à payer.",
+  "dues.dues.method_error": "Choisis ton moyen de paiement.",
+  "dues.dues.consent_error": "Coche cette case pour payer.",
+  "dues.dues.submitting_label": "Envoi en cours…",
+  "dues.dues.redirecting_label": "Ouverture du paiement…",
+
+  // Payment return (C83, 11th design wave): success of a membership due, without ticket. Same
+  // text as the registry default added by Backend in F11b.
+  "payment_return.states.success_dues_text":
+    "Ta cotisation est bien réglée, merci de faire vivre le réseau ! Ton reçu part par e-mail : tu peux aussi le télécharger ici.",
+
+  // « Vérifier un paiement » (§13 step 11): /cotisation/verifier.
+  "dues_verify.form.reference_error": "Saisis la référence du paiement : elle commence par WCP-.",
+  "dues_verify.form.searching_label": "Vérification…",
+  "dues_verify.result.reference_label": "Référence",
+  "dues_verify.result.single_title": "Ton paiement",
+  "dues_verify.result.channel_cash": "Espèces",
+  "dues_verify.result.channel_bank_transfer": "Virement",
+  "dues_verify.result.channel_other": "Autre moyen",
+  "dues_verify.result.not_paid_date": "Pas encore payé",
 } as const;
 
 export type RegistryGapKey = keyof typeof registryGaps;

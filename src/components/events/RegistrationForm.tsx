@@ -11,6 +11,7 @@ import { browserRequest, type BrowserResult } from "@/lib/api/browser";
 import type { components } from "@/lib/api/schema";
 import { fillTemplate, formatDate, formatFcfa } from "@/lib/format";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/payments";
+import { PayMark } from "@/components/payments/PayMark";
 import { registryGaps as gaps } from "@/lib/registry-gaps";
 import type { EditKey } from "@/lib/edit/registry.gen";
 import type { Cohort, LayoutErrors, LayoutUi, LegalSettings, PageSections, Specialty } from "@/lib/types";
@@ -563,9 +564,7 @@ export function RegistrationForm({
                       clearError("payment_method");
                     }}
                   />
-                  <span className={`pay-mark is-${m.value}`} aria-hidden="true">
-                    {m.mark}
-                  </span>
+                  <PayMark method={m.value} mark={m.mark} logo={m.logo} />
                   <span className="pay-method-name" translate="no">
                     {m.name}
                   </span>

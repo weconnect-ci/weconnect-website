@@ -6,6 +6,7 @@
 .footer-gallery-link, /* « Galeries photos » in the footer « Explorer » column (Q14) */
 .events-galleries, /* latest galleries on /evenements (A.5 n° 4) */
 .footer-social, /* filled `social` settings (none in the seeders) */
-.footer-legal /* free pages `show_in_footer` (none published in the seeders) */ {
+.footer-legal, /* free pages `show_in_footer` (none published in the seeders) */
+.footer-members /* « Membres » column: /cotisation and /cotisation/verifier (C32, wave 10) */ {
   display: none !important;
 }
