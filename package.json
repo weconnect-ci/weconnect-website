@@ -12,6 +12,7 @@
     "test:visual:reference": "playwright test --update-snapshots=all",
     "test:unit": "playwright test -c playwright.unit.config.ts",
     "test:edit": "playwright test -c playwright.edit.config.ts",
+    "test:journeys": "playwright test -c playwright.journeys.config.ts",
     "gen:contracts": "node scripts/gen-contracts.mjs"
   },
   "dependencies": {
