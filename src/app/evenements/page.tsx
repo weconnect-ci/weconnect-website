@@ -40,7 +40,7 @@ function FeaturedEvent({
   const when = eventWhen(event, ui.date_tbc);
   const place = eventPlace(event);
   const register = registrationUrl(event);
-  const price = priceFromLabel(event.price_from);
+  const price = priceFromLabel(event.price_from, ui);
 
   return (
     <Reveal className="featured-event">

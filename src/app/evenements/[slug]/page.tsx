@@ -119,7 +119,7 @@ export default async function EventPage({ params }: Props) {
         aside={
           cancelled ? null : (
             <>
-              <TicketList tickets={event.ticket_types} />
+              <TicketList tickets={event.ticket_types} labels={labels} ui={ui} />
               {upcoming && event.starts_at ? <Countdown startsAt={event.starts_at} labels={countdownLabels(ui)} /> : null}
             </>
           )

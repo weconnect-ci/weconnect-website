@@ -8,7 +8,7 @@ import type { EventSummary, LayoutUi } from "@/lib/types";
 
 export type EventCardLabels = Pick<
   LayoutUi,
-  "date_tbc" | "badge_upcoming" | "event_card_upcoming_cta" | "event_card_past_cta"
+  "date_tbc" | "badge_upcoming" | "event_card_upcoming_cta" | "event_card_past_cta" | "price_free" | "price_from"
 >;
 
 /** « 14 mars 2027 » or « Date à préciser », then the time if there is one. */
@@ -36,7 +36,7 @@ export function EventCard({ event, labels }: { event: EventSummary; labels: Even
   const when = eventWhen(event, labels.date_tbc);
   const place = eventPlace(event);
   // « À partir de … » (contract backend F7 §8), for an upcoming event with a tariff on sale.
-  const price = upcoming ? priceFromLabel(event.price_from) : null;
+  const price = upcoming ? priceFromLabel(event.price_from, labels) : null;
 
   return (
     <Link href={`/evenements/${event.slug}`} className="event-card">

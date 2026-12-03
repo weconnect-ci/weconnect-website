@@ -184,9 +184,39 @@ export type PageSections = {
       format_in_person: string;
       format_online: string;
       format_hybrid: string;
+      tickets_title: string;
+      tickets_note: string;
+      eligibility_everyone: string;
+      eligibility_alumni: string;
+      eligibility_members: string;
+      /** `{date}`: last day of sale. */
+      sales_until: string;
     };
-    /** Registration form of F9 (§13 step 9): not rendered yet. */
-    registration: Record<string, string>;
+    /** Registration form (§13 step 9, contract backend F9 §5). */
+    registration: {
+      title: string;
+      /** `{minutes}`: how long a paid place stays held. */
+      intro: string;
+      first_name: string;
+      last_name: string;
+      email: string;
+      phone: string;
+      photo: string;
+      photo_help: string;
+      alumni_label: string;
+      specialty_label: string;
+      cohort_label: string;
+      ticket_label: string;
+      payment_label: string;
+      /** `{terms}` and `{privacy}`: links to the ticketing terms and the privacy policy. */
+      consent_label: string;
+      submit_label: string;
+      submit_free_label: string;
+      sold_out_text: string;
+      closed_text: string;
+      free_success_title: string;
+      free_success_text: string;
+    };
   };
   achievements: {
     hero: PageHeroContent;
@@ -276,6 +306,21 @@ export type PageSections = {
       expired_title: string;
       expired_text: string;
       back_label: string;
+      kicker: string;
+      ussd_title: string;
+      /** `{method}`: « MTN MoMo » or « Moov Money ». */
+      ussd_text: string;
+      ussd_steps: string;
+      slow_text: string;
+      check_label: string;
+      checking_label: string;
+      method_label: string;
+      retrying_label: string;
+      reference_label: string;
+      amount_label: string;
+      object_label: string;
+      not_found_title: string;
+      not_found_text: string;
     };
   };
 };
@@ -305,7 +350,7 @@ export type PageCollections = {
   community: { specialties: Specialty[] };
   activities: { activities: Activity[]; partners?: Partner[] };
   events: Record<string, never>;
-  event_detail: { faqs: Faq[] };
+  event_detail: { faqs: Faq[]; specialties: Specialty[]; cohorts: Cohort[] };
   achievements: Record<string, never>;
   achievement_detail: Record<string, never>;
   join: { join_profiles: JoinProfile[]; faqs: Faq[]; specialties: Specialty[]; cohorts: Cohort[] };

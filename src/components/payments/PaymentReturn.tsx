@@ -10,7 +10,6 @@ import { browserRequest, type BrowserResult } from "@/lib/api/browser";
 import type { components } from "@/lib/api/schema";
 import { fillTemplate, formatFcfa } from "@/lib/format";
 import { PAYMENT_METHODS, paymentMethod, type PaymentMethod } from "@/lib/payments";
-import { registryGaps as gaps } from "@/lib/registry-gaps";
 import type { LayoutErrors, PageSections } from "@/lib/types";
 
 type Status = components["schemas"]["PaymentStatusResource"];
@@ -39,7 +38,7 @@ function viewOf(status: Status, now: number): View {
 function retryError(result: Extract<BrowserResult<unknown>, { ok: false }>, errors: LayoutErrors): string {
   switch (result.status) {
     case 0:
-      return gaps["layout.errors.network_error"];
+      return errors.network_error;
     case 409:
       return errors.retry_not_allowed;
     case 422:
@@ -51,7 +50,7 @@ function retryError(result: Extract<BrowserResult<unknown>, { ok: false }>, erro
     case 503:
       return errors.payments_disabled;
     default:
-      return result.error?.message ?? gaps["layout.errors.network_error"];
+      return result.error?.message ?? errors.network_error;
   }
 }
 
@@ -159,7 +158,7 @@ export function PaymentReturn({
     if (!reference || retrying) return;
     if (!method) {
       // The button stays enabled until the request starts; the missing choice is said inline.
-      setError(gaps["payment_return.states.method_label"]);
+      setError(content.method_label);
       document.getElementById("pay-methods-legend")?.scrollIntoView({ block: "center" });
       return;
     }
@@ -205,10 +204,10 @@ export function PaymentReturn({
       case "expired":
         return <Editable as="h1" className="pay-return-title" k="payment_return.states.expired_title" value={content.expired_title} />;
       case "not_found":
-        return <h1 className="pay-return-title">{gaps["payment_return.states.not_found_title"]}</h1>;
+        return <Editable as="h1" className="pay-return-title" k="payment_return.states.not_found_title" value={content.not_found_title} />;
       default:
         return ussd ? (
-          <h1 className="pay-return-title">{gaps["payment_return.states.ussd_title"]}</h1>
+          <Editable as="h1" className="pay-return-title" k="payment_return.states.ussd_title" value={content.ussd_title} />
         ) : (
           <Editable as="h1" className="pay-return-title" k="payment_return.states.pending_title" value={content.pending_title} />
         );
@@ -224,11 +223,11 @@ export function PaymentReturn({
       case "expired":
         return <Editable as="p" className="pay-return-text" k="payment_return.states.expired_text" value={content.expired_text} />;
       case "not_found":
-        return <p className="pay-return-text">{gaps["payment_return.states.not_found_text"]}</p>;
+        return <Editable as="p" className="pay-return-text" k="payment_return.states.not_found_text" value={content.not_found_text} />;
       default:
         return ussd && initialMethod ? (
           <p className="pay-return-text">
-            {fillTemplate(gaps["payment_return.states.ussd_text"], { method: paymentMethod(initialMethod).name })}
+            {fillTemplate(content.ussd_text, { method: paymentMethod(initialMethod).name })}
           </p>
         ) : (
           <Editable as="p" className="pay-return-text" k="payment_return.states.pending_text" value={content.pending_text} />
@@ -247,30 +246,30 @@ export function PaymentReturn({
 
       <p className="kicker pay-return-kicker">
         <span className="kicker-line" aria-hidden="true" />
-        {gaps["payment_return.states.kicker"]}
+        <Editable k="payment_return.states.kicker" value={content.kicker} />
       </p>
 
       {/* The state is announced when it changes (pending → confirmed, failed, expired). */}
       <div className="pay-return-state" aria-live="polite" aria-atomic="true">
         {heading()}
         {text()}
-        {ussd ? <p className="pay-return-hint">{gaps["payment_return.states.ussd_steps"]}</p> : null}
-        {waiting && timedOut ? <p className="pay-return-hint">{gaps["payment_return.states.slow_text"]}</p> : null}
-        {offline ? <p className="pay-return-hint is-alert">{gaps["layout.errors.network_error"]}</p> : null}
+        {ussd ? <Editable as="p" className="pay-return-hint" k="payment_return.states.ussd_steps" value={content.ussd_steps} /> : null}
+        {waiting && timedOut ? <Editable as="p" className="pay-return-hint" k="payment_return.states.slow_text" value={content.slow_text} /> : null}
+        {offline ? <Editable as="p" className="pay-return-hint is-alert" k="layout.errors.network_error" value={errors.network_error} /> : null}
       </div>
 
       {status ? (
         <dl className="pay-return-facts">
           <div className="is-wide">
-            <dt>{gaps["payment_return.states.object_label"]}</dt>
+            <dt>{content.object_label}</dt>
             <dd>{status.payable.label}</dd>
           </div>
           <div>
-            <dt>{gaps["payment_return.states.amount_label"]}</dt>
+            <dt>{content.amount_label}</dt>
             <dd className="is-amount">{formatFcfa(status.amount)}</dd>
           </div>
           <div>
-            <dt>{gaps["payment_return.states.reference_label"]}</dt>
+            <dt>{content.reference_label}</dt>
             <dd className="is-code" translate="no">
               {status.reference}
             </dd>
@@ -301,7 +300,7 @@ export function PaymentReturn({
         <div className="pay-return-actions">
           <button type="button" className="btn btn-blue" onClick={checkNow} disabled={checking} aria-busy={checking}>
             <span className="btn-label">
-              {checking ? gaps["payment_return.states.checking_label"] : gaps["payment_return.states.check_label"]}
+              {checking ? content.checking_label : content.check_label}
             </span>
           </button>
         </div>
@@ -310,7 +309,7 @@ export function PaymentReturn({
       {view === "failed" && status?.retry_allowed ? (
         <form className="pay-retry" onSubmit={retry} noValidate>
           <fieldset className="pay-methods" disabled={retrying}>
-            <legend id="pay-methods-legend">{gaps["payment_return.states.method_label"]}</legend>
+            <legend id="pay-methods-legend">{content.method_label}</legend>
             <div className="pay-methods-grid">
               {PAYMENT_METHODS.map((m) => (
                 <label key={m.value} className="pay-method">
@@ -343,7 +342,7 @@ export function PaymentReturn({
             <button type="submit" className="btn btn-primary" disabled={retrying} aria-busy={retrying}>
               <span className="btn-label">
                 {retrying ? (
-                  gaps["payment_return.states.retrying_label"]
+                  content.retrying_label
                 ) : (
                   <Editable k="payment_return.states.retry_label" value={content.retry_label} />
                 )}

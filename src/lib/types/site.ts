@@ -116,6 +116,10 @@ export type LayoutUi = {
   places_left_one: string;
   privacy_link_label: string;
   ticketing_terms_link_label: string;
+  /** « Gratuit », a free tariff. */
+  price_free: string;
+  /** `{price}`: the lowest price, « À partir de 2 000 F CFA ». */
+  price_from: string;
   /** Lightbox buttons (screen readers). */
   lightbox_close: string;
   lightbox_previous: string;
@@ -134,7 +138,8 @@ export type LayoutErrors = Record<
   | "already_registered"
   | "ineligible"
   | "retry_not_allowed"
-  | "due_not_payable",
+  | "due_not_payable"
+  | "network_error",
   string
 >;
 

@@ -966,3 +966,14 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+
+/* A tariff whose sale has not started yet (C57). */
+.event-ticket.is-later h3,
+.event-ticket.is-later .event-ticket-head strong {
+  color: var(--wc-muted);
+}
+
+.event-ticket .event-ticket-until.is-later {
+  color: var(--wc-blue);
+}
+
