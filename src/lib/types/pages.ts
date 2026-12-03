@@ -291,6 +291,53 @@ export type PageSections = {
   not_found: {
     hero: PageHeroContent;
   };
+  /** `/cotisation` (§13 step 11): the member finds their dues, then pays the rest online (C74). */
+  dues: {
+    hero: PageHeroContent;
+    lookup: {
+      title: string;
+      intro: string;
+      member_code_label: string;
+      member_code_help: string;
+      phone_label: string;
+      submit_label: string;
+      not_found_text: string;
+    };
+    dues: {
+      title: string;
+      empty_text: string;
+      amount_due_label: string;
+      amount_paid_label: string;
+      remaining_label: string;
+      amount_to_pay_label: string;
+      payment_label: string;
+      /** `{privacy}`: link to the privacy page when it exists. */
+      consent_label: string;
+      submit_label: string;
+    };
+  };
+  /** `/cotisation/verifier` (§13 step 11): « Vérifier un paiement » by its reference. */
+  dues_verify: {
+    hero: PageHeroContent;
+    form: {
+      reference_label: string;
+      phone_label: string;
+      phone_help: string;
+      submit_label: string;
+      not_found_text: string;
+    };
+    result: {
+      status_pending: string;
+      status_success: string;
+      status_failed: string;
+      status_cancelled: string;
+      history_title: string;
+      amount_label: string;
+      date_label: string;
+      method_label: string;
+      label_label: string;
+    };
+  };
   /** `/paiement/retour` (§13 step 10): one text per state of the payment. */
   payment_return: {
     states: {
@@ -357,6 +404,8 @@ export type PageCollections = {
   galleries: Record<string, never>;
   not_found: Record<string, never>;
   payment_return: Record<string, never>;
+  dues: { faqs: Faq[] };
+  dues_verify: Record<string, never>;
 };
 
 type NoRelations = Record<string, never>;
@@ -378,6 +427,8 @@ export type PageRelations = {
   galleries: NoRelations;
   not_found: NoRelations;
   payment_return: NoRelations;
+  dues: NoRelations;
+  dues_verify: NoRelations;
 };
 
 export type PageData<K extends PageKey> = {

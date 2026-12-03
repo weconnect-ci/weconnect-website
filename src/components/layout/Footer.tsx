@@ -90,6 +90,19 @@ export function Footer({
             </ul>
           </div>
 
+          {/* Members (C32): their dues and « Vérifier un paiement », since /cotisation exists. */}
+          <div className="footer-col footer-members">
+            <Editable as="h2" k="layout.footer.members_title" value={footer.members_title} />
+            <ul>
+              <li>
+                <EditableLink href="/cotisation" label={footer.dues_link_label} labelKey="layout.footer.dues_link_label" />
+              </li>
+              <li>
+                <EditableLink href="/cotisation/verifier" label={footer.verify_link_label} labelKey="layout.footer.verify_link_label" />
+              </li>
+            </ul>
+          </div>
+
           <div className="footer-col">
             <Editable as="h2" k="layout.footer.contact_title" value={footer.contact_title} />
             <ul>

@@ -56,6 +56,8 @@ const boardShown = (prefix: string) => ({
     boardOf(data).some((member) => member.linkedin_url) ? null : "aucun membre n'a de profil LinkedIn",
 });
 const F6 = "formulaire « Rejoindre » branché sur l'API au lot F6 (§13 étape 8)";
+const AFTER_LOOKUP = "cotisations du membre : affichées seulement après la recherche (code membre et téléphone)";
+const AFTER_LOOKUP_ERROR = "affiché seulement après une recherche infructueuse";
 
 export const coverageRoutes: CoverageRoute[] = [
   {
@@ -149,6 +151,34 @@ export const coverageRoutes: CoverageRoute[] = [
     extra: ["galleries.hero.kicker", "galleries.list.items_count_label", "galleries.list.event_link_label"],
   },
   { path: "/page-introuvable", page: "not_found" },
+  {
+    path: "/cotisation",
+    page: "dues",
+    exempt: {
+      "dues.lookup.not_found_text": AFTER_LOOKUP_ERROR,
+      "dues.dues.title": AFTER_LOOKUP,
+      "dues.dues.empty_text": AFTER_LOOKUP,
+      "dues.dues.amount_due_label": AFTER_LOOKUP,
+      "dues.dues.amount_paid_label": AFTER_LOOKUP,
+      "dues.dues.remaining_label": AFTER_LOOKUP,
+      "dues.dues.amount_to_pay_label": AFTER_LOOKUP,
+      "dues.dues.payment_label": AFTER_LOOKUP,
+      "dues.dues.consent_label": AFTER_LOOKUP,
+      "dues.dues.submit_label": AFTER_LOOKUP,
+    },
+    when: {
+      "faqs#.question": (data) => (listOf(data, "faqs").length ? null : "aucune question « cotisation » publiée"),
+      "faqs#.answer": (data) => (listOf(data, "faqs").length ? null : "aucune question « cotisation » publiée"),
+    },
+  },
+  {
+    path: "/cotisation/verifier",
+    page: "dues_verify",
+    exempt: {
+      "dues_verify.form.not_found_text": "affiché seulement après une référence introuvable",
+      "dues_verify.result": "résultat affiché seulement après une vérification",
+    },
+  },
 ];
 
 /** Collections shown by each section (annexe A), and the item fields shown. */
@@ -179,13 +209,11 @@ export const collectionFields: Record<string, CollectionShown[]> = {
   ],
   "join.form": [{ collection: "join_profiles", fields: ["icon", "title", "text"] }],
   "join.faq": [{ collection: "faqs", fields: ["question", "answer"] }],
+  "dues.dues": [{ collection: "faqs", fields: ["question", "answer"] }],
 };
 
 /** Common zones that no page shows with the seeded content, and why. */
 export const layoutExemptions: Record<string, string> = {
-  "layout.footer.members_title": "colonne « Membres » livrée avec /cotisation (F8) : pas de lien vers une page absente",
-  "layout.footer.dues_link_label": "colonne « Membres » livrée avec /cotisation (F8)",
-  "layout.footer.verify_link_label": "colonne « Membres » livrée avec /cotisation (F8)",
   "layout.ui.badge_upcoming": "aucun événement à venir",
   "layout.ui.event_card_upcoming_cta": "aucun événement à venir",
   "layout.ui.countdown_label": "compte à rebours : seulement pour un événement à venir daté",
