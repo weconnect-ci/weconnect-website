@@ -274,8 +274,11 @@ export type PageSections = {
       last_name_label: string;
       email_label: string;
       phone_label: string;
+      alumni_label: string;
       specialty_label: string;
+      specialty_placeholder: string;
       cohort_label: string;
+      cohort_placeholder: string;
       message_label: string;
       /** `{privacy}`: link to the privacy page when it exists. */
       consent_label: string;

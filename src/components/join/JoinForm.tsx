@@ -8,7 +8,6 @@ import { Icon } from "@/components/ui/Icon";
 import { AlumniFields } from "@/components/forms/AlumniFields";
 import { browserRequest, type BrowserResult } from "@/lib/api/browser";
 import { fillTemplate } from "@/lib/format";
-import { registryGaps as gaps } from "@/lib/registry-gaps";
 import type {
   Cohort,
   ContactSettings,
@@ -352,12 +351,14 @@ export function JoinForm({
                   cohort_id: fieldErrors.cohort_id,
                 }}
                 texts={{
-                  // Registry gaps until gen:contracts brings the keys of Backend F13 part A (C93).
-                  alumni: { value: gaps["join.form.alumni_label"], k: undefined },
+                  alumni: { value: content.alumni_label, k: "join.form.alumni_label" },
                   specialty: { value: content.specialty_label, k: "join.form.specialty_label" },
-                  specialtyPlaceholder: { value: gaps["join.form.specialty_placeholder"], k: undefined },
+                  specialtyPlaceholder: {
+                    value: content.specialty_placeholder,
+                    k: "join.form.specialty_placeholder",
+                  },
                   cohort: { value: content.cohort_label, k: "join.form.cohort_label" },
-                  cohortPlaceholder: { value: gaps["join.form.cohort_placeholder"], k: undefined },
+                  cohortPlaceholder: { value: content.cohort_placeholder, k: "join.form.cohort_placeholder" },
                 }}
                 onAlumni={(checked) => {
                   setAlumni(checked);

@@ -6,8 +6,8 @@ import { Icon } from "@/components/ui/Icon";
 import type { EditKey } from "@/lib/edit/registry.gen";
 import type { Cohort, Specialty } from "@/lib/types";
 
-/** A text of the block and its registry key (`undefined` while the registry lacks it: shown, not editable). */
-export type AlumniText = { value: string; k: EditKey | undefined };
+/** A text of the block and its registry key (editable in place in the visual editor). */
+export type AlumniText = { value: string; k: EditKey };
 
 export type AlumniErrors = { specialty_id?: string; cohort_id?: string };
 

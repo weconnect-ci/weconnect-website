@@ -5,7 +5,7 @@
 export const REGISTRY_SCHEMA = 1;
 
 /** Fingerprint of the registry, sent by the site in the `ready` message of edit mode (§6.7, §8.4). */
-export const REGISTRY_HASH = "sha256:79d5538d26aeeb9abd0417ff28db12223ce84221da7a5f4894eae1506977dc28";
+export const REGISTRY_HASH = "sha256:4e1d4b541620e21f471e59960f9d936cfaa2eb96116177fd85a37feb80f1dc1e";
 
 export const ICON_NAMES = [
   "shield",
@@ -492,9 +492,12 @@ export type EditKey =
   | "join.form.last_name_label"
   | "join.form.email_label"
   | "join.form.phone_label"
+  | "join.form.alumni_label"
   | "join.form.specialty_label"
+  | "join.form.specialty_placeholder"
   | "join.form.specialty_none_label"
   | "join.form.cohort_label"
+  | "join.form.cohort_placeholder"
   | "join.form.message_label"
   | "join.form.consent_label"
   | "join.form.submit_label"
@@ -2769,9 +2772,17 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 90
   },
+  "join.form.alumni_label": {
+    "type": "text",
+    "max": 80
+  },
   "join.form.cohort_label": {
     "type": "text",
     "max": 40
+  },
+  "join.form.cohort_placeholder": {
+    "type": "text",
+    "max": 80
   },
   "join.form.consent_label": {
     "type": "text",
@@ -2828,6 +2839,10 @@ export const FIELD_META: Record<string, FieldMeta> = {
   "join.form.specialty_none_label": {
     "type": "text",
     "max": 60
+  },
+  "join.form.specialty_placeholder": {
+    "type": "text",
+    "max": 80
   },
   "join.form.step1_label": {
     "type": "text",
