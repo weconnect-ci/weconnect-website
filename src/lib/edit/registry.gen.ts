@@ -5,7 +5,7 @@
 export const REGISTRY_SCHEMA = 1;
 
 /** Fingerprint of the registry, sent by the site in the `ready` message of edit mode (§6.7, §8.4). */
-export const REGISTRY_HASH = "sha256:4e1d4b541620e21f471e59960f9d936cfaa2eb96116177fd85a37feb80f1dc1e";
+export const REGISTRY_HASH = "sha256:50489036b6ae00ed89c6124cb4fff4b5f6b65abf3b10896c496b0d52ea4c5171";
 
 export const ICON_NAMES = [
   "shield",
@@ -602,6 +602,8 @@ export type EditKey =
   | "payment_return.states.retry_label"
   | "payment_return.states.expired_title"
   | "payment_return.states.expired_text"
+  | "payment_return.states.abandoned_title"
+  | "payment_return.states.abandoned_text"
   | "payment_return.states.back_label"
   | "payment_return.states.kicker"
   | "payment_return.states.ussd_title"
@@ -3213,6 +3215,14 @@ export const FIELD_META: Record<string, FieldMeta> = {
   },
   "partners#.url": {
     "type": "link"
+  },
+  "payment_return.states.abandoned_text": {
+    "type": "textarea",
+    "max": 300
+  },
+  "payment_return.states.abandoned_title": {
+    "type": "text",
+    "max": 90
   },
   "payment_return.states.amount_label": {
     "type": "text",
