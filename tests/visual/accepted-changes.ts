@@ -10,6 +10,8 @@
  *   head tags in another order. The 404 tags are compared sorted.
  * - Sitemap (§7.1, §13 step 3): the entries, their order and their dates come from `GET /sitemap`
  *   (`<lastmod>`). The order has no meaning in a sitemap: the `<url>` blocks are compared sorted.
+ *   `/cotisation` and `/cotisation/verifier` (C32, 10th design wave) came after the reference: their
+ *   blocks are left out of the comparison.
  */
 type Change = { files: RegExp; apply: (text: string) => string };
 
@@ -36,7 +38,7 @@ const changes: Change[] = [
     files: /^sitemap-xml\.txt$/,
     apply: (text) => {
       const body = text.replace(/<lastmod>[^<]*<\/lastmod>\n?/g, "");
-      const urls = body.match(/<url>[\s\S]*?<\/url>/g) ?? [];
+      const urls = (body.match(/<url>[\s\S]*?<\/url>/g) ?? []).filter((url) => !/<loc>[^<]*\/cotisation(\/verifier)?<\/loc>/.test(url));
       const start = body.indexOf("<url>");
       const end = body.lastIndexOf("</url>") + "</url>".length;
       return start < 0 ? body : `${body.slice(0, start)}${[...urls].sort().join("\n")}${body.slice(end)}`;
