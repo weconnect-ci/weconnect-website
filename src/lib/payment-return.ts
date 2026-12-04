@@ -15,12 +15,13 @@ type Failure = Extract<BrowserResult<unknown>, { ok: false }>;
 /**
  * The state shown for a payment. The page proves nothing: only the API says whether it is paid.
  * An attempt released by `abandon` (Jèko's `issue=error`, C94) is « Paiement non abouti » unless
- * Jèko says it is paid. Otherwise a reservation past its `expires_at`, or an expired registration,
+ * Jèko says it is paid, also when Jèko did not answer (payment still pending, registration
+ * released: F14 §5). Otherwise a reservation past its `expires_at`, or an expired registration,
  * is « Réservation expirée » unless the payment succeeded.
  */
 export function viewOf(status: PaymentStatus, now: number, released: boolean): PaymentView {
   if (status.status === "success") return "success";
-  if (released && status.status !== "pending") return "failed";
+  if (released && (status.status !== "pending" || status.registration?.status === "expired")) return "failed";
   const expired =
     status.registration?.status === "expired" || (status.expires_at !== null && Date.parse(status.expires_at) <= now);
   if (expired) return "expired";

@@ -48,6 +48,8 @@ test("an attempt released by abandon is « non abouti », even with an expired r
   expect(viewOf(released, NOW, false)).toBe("expired");
   expect(viewOf(status({ status: "success" }), NOW, true)).toBe("success");
   expect(viewOf(status({ status: "pending" }), NOW, true)).toBe("pending");
+  // Jèko did not answer: the payment stays pending, the place is released all the same (F14 §5).
+  expect(viewOf(status({ status: "pending", registration: { reference: "WCR-ABCDEFGH23", status: "expired" } }), NOW, true)).toBe("failed");
 });
 
 test("without abandon, the reservation past its deadline is « expirée »", () => {
