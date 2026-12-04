@@ -3,16 +3,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ChangeEvent, type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Editable } from "@/components/edit/Editable";
+import { Editable, EditableTemplate } from "@/components/edit/Editable";
 import { useEditScope } from "@/components/edit/EditContext";
 import { eligibilityLabel, ticketPrice } from "@/components/events/TicketList";
+import { AlumniFields } from "@/components/forms/AlumniFields";
 import { Icon } from "@/components/ui/Icon";
 import { browserRequest, type BrowserResult } from "@/lib/api/browser";
 import type { components } from "@/lib/api/schema";
 import { fillTemplate, formatDate, formatFcfa } from "@/lib/format";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/payments";
 import { PayMark } from "@/components/payments/PayMark";
-import { registryGaps as gaps } from "@/lib/registry-gaps";
 import type { EditKey } from "@/lib/edit/registry.gen";
 import type { Cohort, LayoutErrors, LayoutUi, LegalSettings, PageSections, Specialty } from "@/lib/types";
 
@@ -165,7 +165,6 @@ export function RegistrationForm({
   const tickets = useMemo(() => availability?.ticket_types ?? [], [availability]);
   const ticket = tickets.find((t) => t.id === ticketId) ?? null;
   const paid = (ticket?.price ?? 0) > 0;
-  const specialtyCohorts = cohorts.filter((c) => String(c.specialty_id) === specialty);
   const minutes = availability?.hold_minutes ?? 30;
   const left = placesLeft(availability?.remaining ?? null, ui);
 
@@ -187,12 +186,12 @@ export function RegistrationForm({
     if (!file) return;
     if (!PHOTO_TYPES.includes(file.type)) {
       e.target.value = "";
-      setFieldErrors((current) => ({ ...current, photo: gaps["event_detail.registration.photo_wrong_type"] }));
+      setFieldErrors((current) => ({ ...current, photo: content.photo_wrong_type }));
       return;
     }
     if (file.size > PHOTO_MAX_BYTES) {
       e.target.value = "";
-      setFieldErrors((current) => ({ ...current, photo: gaps["event_detail.registration.photo_too_big"] }));
+      setFieldErrors((current) => ({ ...current, photo: content.photo_too_big }));
       return;
     }
     setPhoto(file);
@@ -202,18 +201,18 @@ export function RegistrationForm({
   /** Checks of the browser side; the server checks everything again (422). */
   const validate = (data: FormData): FieldErrors => {
     const found: FieldErrors = {};
-    const required = gaps["event_detail.registration.required_error"];
-    const choice = gaps["event_detail.registration.choice_error"];
+    const required = content.required_error;
+    const choice = content.choice_error;
     if (!ticket) found.ticket_type_id = choice;
     for (const name of ["first_name", "last_name", "email", "phone"] as const) {
       if (!String(data.get(name) ?? "").trim()) found[name] = required;
     }
-    if (!found.email && !EMAIL.test(String(data.get("email")).trim())) found.email = gaps["event_detail.registration.email_error"];
+    if (!found.email && !EMAIL.test(String(data.get("email")).trim())) found.email = content.email_error;
     if (!photo) found.photo = required;
     if (alumni && !specialty) found.specialty_id = choice;
     if (alumni && specialty && !cohort) found.cohort_id = choice;
     if (paid && !method) found.payment_method = choice;
-    if (data.get("consent") !== "1") found.consent = gaps["event_detail.registration.consent_error"];
+    if (data.get("consent") !== "1") found.consent = content.consent_error;
     return found;
   };
 
@@ -310,7 +309,7 @@ export function RegistrationForm({
         <Editable as="p" k="event_detail.registration.free_success_text" value={content.free_success_text} />
         {done.ticketUrl ? (
           <a className="btn btn-primary" href={done.ticketUrl} download>
-            <span className="btn-label">{gaps["event_detail.registration.ticket_button"]}</span>
+            <Editable className="btn-label" k="event_detail.registration.ticket_button" value={content.ticket_button} />
           </a>
         ) : null}
       </div>
@@ -319,15 +318,15 @@ export function RegistrationForm({
     body = (
       <p className="register-state" role="status">
         <span className="register-spinner" aria-hidden="true" />
-        {gaps["event_detail.registration.loading_text"]}
+        {content.loading_text}
       </p>
     );
   } else if (load.state === "error") {
     body = (
       <div className="register-state is-alert" role="alert">
-        <p>{gaps["event_detail.registration.unavailable_text"]}</p>
+        <Editable as="p" k="event_detail.registration.unavailable_text" value={content.unavailable_text} />
         <button type="button" className="btn btn-outline" onClick={() => void fetchAvailability()}>
-          <span className="btn-label">{gaps["event_detail.registration.reload_label"]}</span>
+          <Editable className="btn-label" k="event_detail.registration.reload_label" value={content.reload_label} />
         </button>
       </div>
     );
@@ -339,9 +338,9 @@ export function RegistrationForm({
         {reason === "sold_out" ? (
           <Editable as="p" k="event_detail.registration.sold_out_text" value={content.sold_out_text} />
         ) : reason === "not_open_yet" && opensAt ? (
-          <p>{fillTemplate(gaps["event_detail.registration.not_open_text"], { date: formatDate(opensAt) })}</p>
+          <EditableTemplate as="p" k="event_detail.registration.not_open_text" value={content.not_open_text} values={{ date: formatDate(opensAt) }} />
         ) : reason === "no_ticket" ? (
-          <p>{gaps["event_detail.registration.no_ticket_text"]}</p>
+          <Editable as="p" k="event_detail.registration.no_ticket_text" value={content.no_ticket_text} />
         ) : (
           <Editable as="p" k="event_detail.registration.closed_text" value={content.closed_text} />
         )}
@@ -387,11 +386,14 @@ export function RegistrationForm({
                     <span className="ticket-option-name">{t.name}</span>
                     <span className="ticket-option-who">{eligibilityLabel(t.eligibility, labels)}</span>
                     {later && t.sales_start_at ? (
-                      <span className="ticket-option-note">
-                        {fillTemplate(gaps["event_detail.labels.sales_from"], { date: formatDate(t.sales_start_at) })}
-                      </span>
+                      <EditableTemplate
+                        className="ticket-option-note"
+                        k="event_detail.labels.sales_from"
+                        value={labels.sales_from}
+                        values={{ date: formatDate(t.sales_start_at) }}
+                      />
                     ) : soldOut ? (
-                      <span className="ticket-option-note">{gaps["event_detail.registration.ticket_sold_out"]}</span>
+                      <span className="ticket-option-note"><Editable k="event_detail.registration.ticket_sold_out" value={content.ticket_sold_out} /></span>
                     ) : few ? (
                       <span className="ticket-option-note is-few">{few}</span>
                     ) : null}
@@ -473,77 +475,47 @@ export function RegistrationForm({
                   onChange={onPhoto}
                 />
                 <span className="btn-label">
-                  {preview ? gaps["event_detail.registration.photo_change"] : gaps["event_detail.registration.photo_choose"]}
+                  {preview ? (
+                    <Editable k="event_detail.registration.photo_change" value={content.photo_change} />
+                  ) : (
+                    <Editable k="event_detail.registration.photo_choose" value={content.photo_choose} />
+                  )}
                 </span>
               </label>
               {fieldError("photo")}
             </div>
           </div>
 
-          <label className="check-field">
-            <input
-              type="checkbox"
-              checked={alumni}
-              onChange={(e) => {
-                setAlumni(e.target.checked);
-                clearError("specialty_id");
-                clearError("cohort_id");
-              }}
-            />
-            <span className="check-box" aria-hidden="true">
-              <Icon name="check" className="icon-sm" strokeWidth={3} />
-            </span>
-            <Editable k="event_detail.registration.alumni_label" value={content.alumni_label} />
-          </label>
-
-          {alumni ? (
-            <div className="form-grid register-alumni">
-              <div className={`field${fieldErrors.specialty_id ? " is-invalid" : ""}`}>
-                <select
-                  id="reg-specialty"
-                  value={specialty}
-                  data-field="specialty_id"
-                  onChange={(e) => {
-                    setSpecialty(e.target.value);
-                    setCohort("");
-                    clearError("specialty_id");
-                  }}
-                  {...invalid("specialty_id")}
-                >
-                  <option value="">{gaps["event_detail.registration.specialty_placeholder"]}</option>
-                  {specialties.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title}
-                    </option>
-                  ))}
-                </select>
-                <Editable as="label" htmlFor="reg-specialty" className="is-fixed" k="event_detail.registration.specialty_label" value={content.specialty_label} after={<span aria-hidden="true"> *</span>} />
-                {fieldError("specialty_id")}
-              </div>
-              <div className={`field${fieldErrors.cohort_id ? " is-invalid" : ""}`}>
-                <select
-                  id="reg-cohort"
-                  value={cohort}
-                  disabled={!specialty}
-                  data-field="cohort_id"
-                  onChange={(e) => {
-                    setCohort(e.target.value);
-                    clearError("cohort_id");
-                  }}
-                  {...invalid("cohort_id")}
-                >
-                  <option value="">{gaps["event_detail.registration.cohort_placeholder"]}</option>
-                  {specialtyCohorts.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.year ? `${c.name} (${c.year})` : c.name}
-                    </option>
-                  ))}
-                </select>
-                <Editable as="label" htmlFor="reg-cohort" className="is-fixed" k="event_detail.registration.cohort_label" value={content.cohort_label} after={<span aria-hidden="true"> *</span>} />
-                {fieldError("cohort_id")}
-              </div>
-            </div>
-          ) : null}
+          <AlumniFields
+            idPrefix="reg"
+            alumni={alumni}
+            specialty={specialty}
+            cohort={cohort}
+            specialties={specialties}
+            cohorts={cohorts}
+            errors={fieldErrors}
+            texts={{
+              alumni: { value: content.alumni_label, k: "event_detail.registration.alumni_label" },
+              specialty: { value: content.specialty_label, k: "event_detail.registration.specialty_label" },
+              specialtyPlaceholder: { value: content.specialty_placeholder, k: "event_detail.registration.specialty_placeholder" },
+              cohort: { value: content.cohort_label, k: "event_detail.registration.cohort_label" },
+              cohortPlaceholder: { value: content.cohort_placeholder, k: "event_detail.registration.cohort_placeholder" },
+            }}
+            onAlumni={(checked) => {
+              setAlumni(checked);
+              clearError("specialty_id");
+              clearError("cohort_id");
+            }}
+            onSpecialty={(id) => {
+              setSpecialty(id);
+              setCohort("");
+              clearError("specialty_id");
+            }}
+            onCohort={(id) => {
+              setCohort(id);
+              clearError("cohort_id");
+            }}
+          />
         </fieldset>
 
         {paid ? (
@@ -611,16 +583,16 @@ export function RegistrationForm({
         <div className="register-foot">
           {ticket && paid ? (
             <p className="register-total">
-              <span>{gaps["event_detail.registration.total_label"]}</span>
+              <Editable k="event_detail.registration.total_label" value={content.total_label} />
               <strong>{formatFcfa(ticket.price)}</strong>
             </p>
           ) : null}
           <button type="submit" className="btn btn-primary register-submit" disabled={sending || done !== null} aria-disabled={locked || undefined}>
             <span className="btn-label">
               {done?.kind === "redirect" ? (
-                gaps["event_detail.registration.redirecting_label"]
+                content.redirecting_label
               ) : sending ? (
-                gaps["event_detail.registration.submitting_label"]
+                content.submitting_label
               ) : ticket && !paid ? (
                 <Editable k="event_detail.registration.submit_free_label" value={content.submit_free_label} />
               ) : (

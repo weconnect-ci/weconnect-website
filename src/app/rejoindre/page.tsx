@@ -45,10 +45,15 @@ export default async function JoinPage() {
                 edit={headingKeys("join.form")}
               />
               <JoinForm
+                apiUrl={process.env.WC_PUBLIC_API_URL ?? ""}
                 content={content}
                 profiles={collections.join_profiles}
-                specialties={collections.specialties}
+                specialties={collections.specialties ?? []}
+                cohorts={collections.cohorts ?? []}
                 contact={contact}
+                errors={site.layout.errors}
+                legal={site.legal}
+                ui={site.layout.ui}
               />
             </div>
           </section>

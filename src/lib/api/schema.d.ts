@@ -307,7 +307,10 @@ export interface paths {
         put?: never;
         /**
          * Enregistre une demande d'adhésion
-         * @description Réponse 201 `{ data: { received: true } }`, sans dédoublonnage visible. Erreurs : 422
+         * @description Alumni Wecode (`is_alumni` vrai) : `specialty_id` et `cohort_id` obligatoires, la cohorte
+         *     étant une cohorte de la spécialité ; sinon ils sont ignorés.
+         *
+         *     Réponse 201 `{ data: { received: true } }`, sans dédoublonnage visible. Erreurs : 422
          *     `validation_failed` (erreurs par champ, au tutoiement), 429 `too_many_requests` avec
          *     `Retry-After` (3 par minute et par IP, 5 par jour et par e-mail).
          */
@@ -1009,23 +1012,28 @@ export interface components {
          *     « website » et consentement obligatoire (§6.2).
          *
          *     Champs (JSON) : join_profile (clé d'un profil visible), first_name, last_name, email, phone
-         *     (obligatoire, Q21), specialty_id et cohort_id (facultatifs ; la cohorte suit la spécialité),
-         *     message (2 000 caractères au plus), consent (accepté), website (doit rester vide).
+         *     (obligatoire, Q21), is_alumni (booléen JSON, ou « 1 », « true », « on » ; faux si absent),
+         *     specialty_id et cohort_id (obligatoires si is_alumni, la cohorte étant une cohorte proposée de la
+         *     spécialité ; exclus sinon, C93 : même règle que l'inscription à un événement), message (2 000
+         *     caractères au plus), consent (accepté), website (doit rester vide).
          *
          *     Champ piège rempli : aucune règle n'est appliquée et la demande n'est pas enregistrée ; la
          *     réponse est la même qu'un succès (rien n'est révélé au robot). Les messages tutoient (§12.1).
          */
         StoreMembershipApplicationRequest: {
+            /** @description Obligatoire si is_alumni (une cohorte de la spécialité), ignorée sinon. */
             cohort_id?: number | null;
             /** @enum {unknown} */
             consent: "yes" | "on" | "1" | 1 | "true" | true;
             /** Format: email */
             email: string;
             first_name: string;
+            is_alumni?: boolean;
             join_profile: string;
             last_name: string;
             message?: string | null;
             phone: string;
+            /** @description Obligatoire si is_alumni, ignorée sinon. */
             specialty_id?: number | null;
             /** @description Champ piège : rempli, la demande n'arrive jamais jusqu'ici (aucune règle appliquée). */
             website?: string | null;

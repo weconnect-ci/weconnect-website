@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { Editable } from "@/components/edit/Editable";
+import { Editable, EditableTemplate } from "@/components/edit/Editable";
 import { useEditScope } from "@/components/edit/EditContext";
 import { PayMark } from "@/components/payments/PayMark";
 import { Icon } from "@/components/ui/Icon";
@@ -11,7 +11,6 @@ import { browserRequest, type BrowserResult } from "@/lib/api/browser";
 import type { components } from "@/lib/api/schema";
 import { fillTemplate, formatDate, formatFcfa } from "@/lib/format";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/payments";
-import { registryGaps as gaps } from "@/lib/registry-gaps";
 import type { LayoutErrors, LayoutUi, LegalSettings, PageSections } from "@/lib/types";
 
 type Lookup = components["schemas"]["DuesLookupResource"];
@@ -142,8 +141,8 @@ export function DuesForm({
       phone: String(data.get("phone") ?? "").trim(),
     };
     const missing: FieldErrors = {};
-    if (!pair.member_code) missing.member_code = gaps["dues.lookup.member_code_error"];
-    if (!pair.phone) missing.phone = gaps["dues.lookup.phone_error"];
+    if (!pair.member_code) missing.member_code = lookup.member_code_error;
+    if (!pair.phone) missing.phone = lookup.phone_error;
     setFieldErrors(missing);
     if (missing.member_code || missing.phone) {
       focusField(lookupRef.current, missing.member_code ? "member_code" : "phone");
@@ -171,8 +170,8 @@ export function DuesForm({
     if (locked || sending || !credentials || !due) return;
     const consent = new FormData(event.currentTarget).get("consent") === "1";
     const missing: FieldErrors = {};
-    if (!method) missing.payment_method = gaps["dues.dues.method_error"];
-    if (!consent) missing.consent = gaps["dues.dues.consent_error"];
+    if (!method) missing.payment_method = dues.method_error;
+    if (!consent) missing.consent = dues.consent_error;
     setFieldErrors(missing);
     if (missing.payment_method || missing.consent) {
       focusField(payRef.current, missing.payment_method ? "payment_method" : "consent");
@@ -270,7 +269,7 @@ export function DuesForm({
         </fieldset>
         {errorBox}
         <div className="register-foot">
-          {submitButton(sending ? gaps["dues.lookup.searching_label"] : <Editable k="dues.lookup.submit_label" value={lookup.submit_label} />)}
+          {submitButton(sending ? lookup.searching_label : <Editable k="dues.lookup.submit_label" value={lookup.submit_label} />)}
         </div>
       </form>
     );
@@ -289,14 +288,14 @@ export function DuesForm({
       }}
     >
       <Icon name="arrow" className="dues-change-icon" strokeWidth={2.2} />
-      {gaps["dues.lookup.change_label"]}
+      <Editable k="dues.lookup.change_label" value={lookup.change_label} />
     </button>
   );
 
   return (
     <div className="dues-found">
       <div className="dues-found-head">
-        <p className="dues-greeting">{fillTemplate(gaps["dues.dues.greeting"], { first_name: found.member.first_name })}</p>
+        <EditableTemplate as="p" className="dues-greeting" k="dues.dues.greeting" value={dues.greeting} values={{ first_name: found.member.first_name }} />
         {changeMember}
       </div>
 
@@ -310,7 +309,7 @@ export function DuesForm({
       ) : (
         <form ref={payRef} className="register-form" onSubmit={onPay} noValidate aria-busy={sending}>
           <fieldset className="register-group" disabled={locked || sending || redirecting}>
-            <legend className="register-legend">{found.dues.length > 1 ? gaps["dues.dues.choose_label"] : <Editable k="dues.dues.title" value={dues.title} />}</legend>
+            <legend className="register-legend">{found.dues.length > 1 ? <Editable k="dues.dues.choose_label" value={dues.choose_label} /> : <Editable k="dues.dues.title" value={dues.title} />}</legend>
             <div className="dues-list">
               {found.dues.map((d) => {
                 const paidShare = d.amount_due > 0 ? Math.min(100, Math.round((d.amount_paid * 100) / d.amount_due)) : 0;
@@ -319,10 +318,14 @@ export function DuesForm({
                     <span className="dues-card-head">
                       <span className="dues-card-title">{d.campaign.title}</span>
                       <span className={`dues-card-status is-${d.status}`}>
-                        {d.status === "partial" ? gaps["dues.dues.status_partial"] : gaps["dues.dues.status_unpaid"]}
+                        {d.status === "partial" ? (
+                          <Editable k="dues.dues.status_partial" value={dues.status_partial} />
+                        ) : (
+                          <Editable k="dues.dues.status_unpaid" value={dues.status_unpaid} />
+                        )}
                       </span>
                     </span>
-                    <span className="dues-card-date">{fillTemplate(gaps["dues.dues.due_date_text"], { date: formatDate(d.campaign.due_date) })}</span>
+                    <EditableTemplate className="dues-card-date" k="dues.dues.due_date_text" value={dues.due_date_text} values={{ date: formatDate(d.campaign.due_date) }} />
                     <dl className="dues-card-amounts">
                       <div>
                         <Editable as="dt" k="dues.dues.amount_due_label" value={dues.amount_due_label} />
@@ -340,7 +343,7 @@ export function DuesForm({
                     <span className="dues-card-bar" aria-hidden="true">
                       <span style={{ width: `${paidShare}%` }} />
                     </span>
-                    {!d.payable_online ? <span className="dues-card-note">{gaps["dues.dues.offline_text"]}</span> : null}
+                    {!d.payable_online ? <span className="dues-card-note"><Editable k="dues.dues.offline_text" value={dues.offline_text} /></span> : null}
                   </>
                 );
                 return found.dues.length > 1 ? (
@@ -423,13 +426,13 @@ export function DuesForm({
                 <p className="register-total">
                   <Editable k="dues.dues.amount_to_pay_label" value={dues.amount_to_pay_label} />
                   <strong>{formatFcfa(due.remaining)}</strong>
-                  <small className="dues-total-note">{gaps["dues.dues.amount_note"]}</small>
+                  <small className="dues-total-note"><Editable k="dues.dues.amount_note" value={dues.amount_note} /></small>
                 </p>
                 {submitButton(
                   redirecting ? (
-                    gaps["dues.dues.redirecting_label"]
+                    dues.redirecting_label
                   ) : sending ? (
-                    gaps["dues.dues.submitting_label"]
+                    dues.submitting_label
                   ) : (
                     <Editable k="dues.dues.submit_label" value={dues.submit_label} />
                   ),

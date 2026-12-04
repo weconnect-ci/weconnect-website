@@ -55,7 +55,7 @@ const boardShown = (prefix: string) => ({
   [`${prefix}.linkedin_label`]: (data: CoverageData) =>
     boardOf(data).some((member) => member.linkedin_url) ? null : "aucun membre n'a de profil LinkedIn",
 });
-const F6 = "formulaire « Rejoindre » branché sur l'API au lot F6 (§13 étape 8)";
+const OBSOLETE_MAIL = "clé transitoire du formulaire de messagerie, obsolète depuis C93 (retrait par Backend après la fusion du site)";
 const AFTER_LOOKUP = "cotisations du membre : affichées seulement après la recherche (code membre et téléphone)";
 const AFTER_LOOKUP_ERROR = "affiché seulement après une recherche infructueuse";
 
@@ -103,6 +103,7 @@ export const coverageRoutes: CoverageRoute[] = [
       "event_detail.labels.eligibility_everyone": "aucun tarif : l'éligibilité d'un tarif (F9) ne s'affiche pas",
       "event_detail.labels.eligibility_members": "aucun tarif : l'éligibilité d'un tarif (F9) ne s'affiche pas",
       "event_detail.labels.sales_until": "aucun tarif : la fin des ventes d'un tarif (F9) ne s'affiche pas",
+      "event_detail.labels.sales_from": "aucun tarif : le début des ventes d'un tarif (C57) ne s'affiche pas",
     },
   },
   {
@@ -127,12 +128,10 @@ export const coverageRoutes: CoverageRoute[] = [
     path: "/rejoindre",
     page: "join",
     exempt: {
-      "join.form.first_name_label": F6,
-      "join.form.last_name_label": F6,
-      "join.form.cohort_label": F6,
-      "join.form.consent_label": F6,
-      "join.form.mail_subject": "modèle du message pré-rempli, jamais affiché (jusqu'à F6)",
-      "join.form.mail_body": "modèle du message pré-rempli, jamais affiché (jusqu'à F6)",
+      "join.form.name_label": OBSOLETE_MAIL,
+      "join.form.specialty_none_label": OBSOLETE_MAIL,
+      "join.form.mail_subject": OBSOLETE_MAIL,
+      "join.form.mail_body": OBSOLETE_MAIL,
       "join.form.error_text": "affiché seulement après un envoi incomplet",
       "join.form.success_title": "affiché seulement après l'envoi",
       "join.form.success_text": "affiché seulement après l'envoi",
@@ -162,6 +161,10 @@ export const coverageRoutes: CoverageRoute[] = [
     page: "dues",
     exempt: {
       "dues.lookup.not_found_text": AFTER_LOOKUP_ERROR,
+      "dues.lookup.member_code_error": "affiché seulement après une recherche sans code membre",
+      "dues.lookup.phone_error": "affiché seulement après une recherche sans téléphone",
+      "dues.lookup.searching_label": "affiché seulement pendant la recherche",
+      "dues.lookup.change_label": AFTER_LOOKUP,
       "dues.dues.title": AFTER_LOOKUP,
       "dues.dues.empty_text": AFTER_LOOKUP,
       "dues.dues.amount_due_label": AFTER_LOOKUP,
@@ -171,6 +174,17 @@ export const coverageRoutes: CoverageRoute[] = [
       "dues.dues.payment_label": AFTER_LOOKUP,
       "dues.dues.consent_label": AFTER_LOOKUP,
       "dues.dues.submit_label": AFTER_LOOKUP,
+      "dues.dues.greeting": AFTER_LOOKUP,
+      "dues.dues.due_date_text": AFTER_LOOKUP,
+      "dues.dues.choose_label": AFTER_LOOKUP,
+      "dues.dues.status_unpaid": AFTER_LOOKUP,
+      "dues.dues.status_partial": AFTER_LOOKUP,
+      "dues.dues.offline_text": AFTER_LOOKUP,
+      "dues.dues.amount_note": AFTER_LOOKUP,
+      "dues.dues.method_error": AFTER_LOOKUP,
+      "dues.dues.consent_error": AFTER_LOOKUP,
+      "dues.dues.submitting_label": AFTER_LOOKUP,
+      "dues.dues.redirecting_label": AFTER_LOOKUP,
     },
     when: {
       "faqs#.question": (data) => (listOf(data, "faqs").length ? null : "aucune question « cotisation » publiée"),
@@ -182,6 +196,8 @@ export const coverageRoutes: CoverageRoute[] = [
     page: "dues_verify",
     exempt: {
       "dues_verify.form.not_found_text": "affiché seulement après une référence introuvable",
+      "dues_verify.form.reference_error": "affiché seulement après une vérification sans référence",
+      "dues_verify.form.searching_label": "affiché seulement pendant la vérification",
       "dues_verify.result": "résultat affiché seulement après une vérification",
     },
   },
