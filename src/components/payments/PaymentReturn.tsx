@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Editable } from "@/components/edit/Editable";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -69,6 +69,12 @@ export function PaymentReturn({
   const [error, setError] = useState<string | null>(null);
   /** A 409 of `retry` (complet, déjà inscrit·e, plus relançable): the message stays, not the form. */
   const [retryClosed, setRetryClosed] = useState(false);
+  const closedRef = useRef<HTMLParagraphElement>(null);
+
+  // The form (and its focused button) disappears: the focus moves to the message that replaces it.
+  useEffect(() => {
+    if (retryClosed) closedRef.current?.focus();
+  }, [retryClosed]);
 
   const apply = useCallback((next: Status, isReleased: boolean) => {
     setStatus(next);
@@ -319,7 +325,7 @@ export function PaymentReturn({
       ) : null}
 
       {canRetry && retryClosed ? (
-        <p className="form-error pay-retry-closed" role="alert">
+        <p ref={closedRef} tabIndex={-1} className="form-error pay-retry-closed" role="alert">
           {error}
         </p>
       ) : null}
