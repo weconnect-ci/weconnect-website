@@ -2,69 +2,45 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Editable } from "@/components/edit/Editable";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { browserRequest, type BrowserResult } from "@/lib/api/browser";
+import { browserRequest } from "@/lib/api/browser";
 import type { components } from "@/lib/api/schema";
 import { fillTemplate, formatFcfa } from "@/lib/format";
+import { retryClosedBy, retryError, retryOffered, viewOf, type PaymentStatus, type PaymentView } from "@/lib/payment-return";
 import { PAYMENT_METHODS, paymentMethod, type PaymentMethod } from "@/lib/payments";
 import { PayMark } from "@/components/payments/PayMark";
 import type { LayoutErrors, PageSections } from "@/lib/types";
 
-type Status = components["schemas"]["PaymentStatusResource"];
+type Status = PaymentStatus;
 type Attempt = components["schemas"]["PaymentAttemptResource"];
 type Content = PageSections["payment_return"]["states"];
-type View = "loading" | "pending" | "success" | "failed" | "expired" | "not_found";
+type View = PaymentView;
 
 /** §9.2 step 4: `status` every 2 s for 60 s, then « Vérifier maintenant » (`refresh`). */
 const POLL_EVERY_MS = 2_000;
 const POLL_FOR_MS = 60_000;
-
-/**
- * The state shown for a payment. The page proves nothing (`issue` is ignored): only the API says
- * whether it is paid. A reservation past its `expires_at`, or an expired registration, is
- * « Réservation expirée » unless the payment succeeded.
- */
-function viewOf(status: Status, now: number): View {
-  if (status.status === "success") return "success";
-  const expired =
-    status.registration?.status === "expired" || (status.expires_at !== null && Date.parse(status.expires_at) <= now);
-  if (expired) return "expired";
-  return status.status === "pending" ? "pending" : "failed";
-}
-
-/** Message of a failed `retry` (§21 rule 11): one per error code, in the brand tone. */
-function retryError(result: Extract<BrowserResult<unknown>, { ok: false }>, errors: LayoutErrors): string {
-  switch (result.status) {
-    case 0:
-      return errors.network_error;
-    case 409:
-      return errors.retry_not_allowed;
-    case 422:
-      return result.error?.message ?? errors.validation_failed;
-    case 429:
-      return fillTemplate(errors.too_many_requests, { seconds: result.retryAfter ?? 60 });
-    case 502:
-      return errors.payment_provider_unavailable;
-    case 503:
-      return errors.payments_disabled;
-    default:
-      return result.error?.message ?? errors.network_error;
-  }
-}
+/** `abandon` shares the limit of `refresh` (6 a minute): one try every 10 s while it fails. */
+const ABANDON_EVERY_MS = 10_000;
 
 /**
  * `/paiement/retour?ref=WCP-…` (ARCHITECTURE §13 step 10, contract backend F8 §7.1): follows a
  * payment until Jèko's answer, then shows « Paiement confirmé » (ticket and receipt), « Paiement
- * échoué » (« Réessayer », with another method if wanted) or « Réservation expirée ». With MTN or
+ * échoué » (« Réessayer », with another method if wanted) or « Réservation expirée »
+ * (« Réessayer » too: the backend reactivates the attempt if a place is left, C94). With MTN or
  * Moov (`moyen`, set by our own retry), the waiting screen asks to confirm on the phone.
+ *
+ * Back from Jèko with `issue=error`, the attempt is released at once (`abandon`, C94): the place
+ * and the e-mail are free again, without waiting for the end of the reservation, and the page
+ * says « Paiement non abouti » (`abandoned_*`) with « Réessayer ».
  */
 export function PaymentReturn({
   apiUrl,
   reference,
   method: initialMethod,
+  abandon,
   content,
   errors,
 }: {
@@ -74,55 +50,83 @@ export function PaymentReturn({
   reference: string | null;
   /** Method of the attempt when our retry chose it (display only). */
   method: PaymentMethod | null;
+  /** `issue=error` in the address: Jèko's error return, the attempt is released (`abandon`). */
+  abandon: boolean;
   content: Content;
   errors: LayoutErrors;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState<Status | null>(null);
   const [view, setView] = useState<View>(reference ? "loading" : "not_found");
-  const [polling, setPolling] = useState(reference !== null);
+  /** What the loop asks the API: `abandon` first on Jèko's error return, then `status`. */
+  const [mode, setMode] = useState<"abandon" | "status" | null>(reference ? (abandon ? "abandon" : "status") : null);
+  /** `abandon` answered: a closed attempt is « Paiement non abouti », never « expirée ». */
+  const [released, setReleased] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const [checking, setChecking] = useState(false);
   const [offline, setOffline] = useState(false);
   const [method, setMethod] = useState<PaymentMethod | null>(initialMethod);
   const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** A 409 of `retry` (complet, déjà inscrit·e, plus relançable): the message stays, not the form. */
+  const [retryClosed, setRetryClosed] = useState(false);
+  const closedRef = useRef<HTMLParagraphElement>(null);
 
-  const apply = useCallback((next: Status) => {
+  // The form (and its focused button) disappears: the focus moves to the message that replaces it.
+  useEffect(() => {
+    if (retryClosed) closedRef.current?.focus();
+  }, [retryClosed]);
+
+  const apply = useCallback((next: Status, isReleased: boolean) => {
     setStatus(next);
-    setView(viewOf(next, Date.now()));
+    setView(viewOf(next, Date.now(), isReleased));
   }, []);
 
-  // Polling while the payment is pending, for 60 seconds at most.
+  // `abandon` until it answers, then `status` while the payment is pending, for 60 s at most each.
   useEffect(() => {
-    if (!reference || !polling) return;
+    if (!reference || !mode) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const startedAt = Date.now();
+    const abandoning = mode === "abandon";
+    const every = abandoning ? ABANDON_EVERY_MS : POLL_EVERY_MS;
+    const path = `/payments/${encodeURIComponent(reference)}/${abandoning ? "abandon" : "status"}`;
 
     const tick = async () => {
-      const result = await browserRequest<{ data: Status }>(apiUrl, `/payments/${encodeURIComponent(reference)}/status`);
+      const result = await browserRequest<{ data: Status }>(apiUrl, path, abandoning ? { method: "POST" } : {});
       if (stopped) return;
       if (result.ok) {
         setOffline(false);
-        apply(result.data.data);
+        if (abandoning) setReleased(true);
+        apply(result.data.data, abandoning || released);
         if (result.data.data.status !== "pending") {
-          setPolling(false);
+          setMode(null);
+          return;
+        }
+        if (abandoning) {
+          // Still pending at Jèko (should not happen): the payment is followed as usual.
+          setMode("status");
           return;
         }
       } else if (result.status === 404) {
+        // A 404 of `abandon` is checked by `status`: an API without `abandon` (before F14) is
+        // followed as before instead of showing « introuvable ».
+        if (abandoning) {
+          setMode("status");
+          return;
+        }
         setView("not_found");
-        setPolling(false);
+        setMode(null);
         return;
       } else {
         setOffline(result.status === 0);
       }
       if (Date.now() - startedAt >= POLL_FOR_MS) {
-        setPolling(false);
+        setMode(null);
         setTimedOut(true);
         return;
       }
-      const wait = !result.ok && result.status === 429 ? Math.max(POLL_EVERY_MS, (result.retryAfter ?? 5) * 1000) : POLL_EVERY_MS;
+      const wait = !result.ok && result.status === 429 ? Math.max(every, (result.retryAfter ?? 5) * 1000) : every;
       timer = setTimeout(tick, wait);
     };
 
@@ -131,26 +135,31 @@ export function PaymentReturn({
       stopped = true;
       if (timer) clearTimeout(timer);
     };
-  }, [apiUrl, reference, polling, apply]);
+  }, [apiUrl, reference, mode, released, apply]);
 
   /** « Vérifier maintenant » : asks the reconciliation to read Jèko now, then polls again. */
   const checkNow = async () => {
     if (!reference) return;
+    setTimedOut(false);
+    if (abandon && !released) {
+      // The release never got through (network, 429): it is asked again.
+      setMode("abandon");
+      return;
+    }
     setChecking(true);
     const result = await browserRequest<{ data: Status }>(apiUrl, `/payments/${encodeURIComponent(reference)}/refresh`, {
       method: "POST",
     });
     setChecking(false);
     if (result.ok) {
-      apply(result.data.data);
+      apply(result.data.data, released);
       if (result.data.data.status !== "pending") return;
     } else if (result.status === 404) {
       setView("not_found");
       return;
     }
     setOffline(!result.ok && result.status === 0);
-    setTimedOut(false);
-    setPolling(true);
+    setMode("status");
   };
 
   /** « Réessayer » : a new attempt (new reference), Jèko's page or the phone confirmation. */
@@ -183,6 +192,7 @@ export function PaymentReturn({
       setView("not_found");
       return;
     }
+    if (retryClosedBy(result)) setRetryClosed(true);
     setError(retryError(result, errors));
   };
 
@@ -192,6 +202,7 @@ export function PaymentReturn({
     pending: ussd ? "smartphone" : "clock",
     success: "check",
     failed: "cross",
+    abandoned: "cross",
     expired: "clock",
     not_found: "alert",
   } as const;
@@ -202,6 +213,8 @@ export function PaymentReturn({
         return <Editable as="h1" className="pay-return-title" k="payment_return.states.success_title" value={content.success_title} />;
       case "failed":
         return <Editable as="h1" className="pay-return-title" k="payment_return.states.failed_title" value={content.failed_title} />;
+      case "abandoned":
+        return <Editable as="h1" className="pay-return-title" k="payment_return.states.abandoned_title" value={content.abandoned_title} />;
       case "expired":
         return <Editable as="h1" className="pay-return-title" k="payment_return.states.expired_title" value={content.expired_title} />;
       case "not_found":
@@ -228,6 +241,8 @@ export function PaymentReturn({
       }
       case "failed":
         return <Editable as="p" className="pay-return-text" k="payment_return.states.failed_text" value={content.failed_text} />;
+      case "abandoned":
+        return <Editable as="p" className="pay-return-text" k="payment_return.states.abandoned_text" value={content.abandoned_text} />;
       case "expired":
         return <Editable as="p" className="pay-return-text" k="payment_return.states.expired_text" value={content.expired_text} />;
       case "not_found":
@@ -244,6 +259,7 @@ export function PaymentReturn({
   };
 
   const waiting = view === "pending" || view === "loading";
+  const canRetry = status !== null && retryOffered(status, view);
 
   return (
     <div className={`pay-return is-${view}${ussd ? " is-ussd" : ""}`}>
@@ -314,7 +330,13 @@ export function PaymentReturn({
         </div>
       ) : null}
 
-      {view === "failed" && status?.retry_allowed ? (
+      {canRetry && retryClosed ? (
+        <p ref={closedRef} tabIndex={-1} className="form-error pay-retry-closed" role="alert">
+          {error}
+        </p>
+      ) : null}
+
+      {canRetry && !retryClosed ? (
         <form className="pay-retry" onSubmit={retry} noValidate>
           <fieldset className="pay-methods" disabled={retrying}>
             <legend id="pay-methods-legend">{content.method_label}</legend>

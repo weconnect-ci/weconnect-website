@@ -338,6 +338,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/payments/{reference}/abandon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Paiement non abouti (page de retour avec `issue=error`)
+         * @description Même réponse que le statut. Le paiement est d'abord vérifié auprès de Jèko : réussi, il est
+         *     réglé normalement ; sinon il passe à « échoué » ou « annulé » et une inscription en attente
+         *     libère aussitôt sa place et son e-mail (`registration.status` = `expired`). Pour une
+         *     cotisation, seul le paiement est clos. Idempotent : un paiement déjà clos ou réussi est
+         *     renvoyé tel quel. Erreurs : 404 `payment_not_found`, 429 (6 par minute et par référence,
+         *     limite partagée avec « Vérifier maintenant »).
+         */
+        post: operations["v1.payments.abandon"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/payments/{reference}/refresh": {
         parameters: {
             query?: never;
@@ -372,10 +397,13 @@ export interface paths {
         /**
          * Nouvelle tentative de paiement (« Réessayer »)
          * @description Une nouvelle référence, pour le même objet payé, avec le moyen de paiement choisi. 201
-         *     `{ reference, redirect_url, confirmation }`. Erreurs : 404 `payment_not_found`, 409
-         *     `retry_not_allowed` (déjà payé, inscription expirée ou confirmée, échéance soldée), 502
-         *     `payment_provider_unavailable` (Jèko n'a pas créé la demande), 503 `payments_disabled`,
-         *     429 (5 par 10 minutes et par référence).
+         *     `{ reference, redirect_url, confirmation }`. Une inscription libérée (expirée, abandonnée,
+         *     remplacée) est réactivée pour la durée de réservation s'il reste une place. Erreurs : 404
+         *     `payment_not_found`, 409 `sold_out` (plus de place ou quota du tarif atteint), 409
+         *     `already_registered` (le même e-mail a une inscription confirmée), 409 `retry_not_allowed`
+         *     (déjà payé, inscription confirmée ou close, autre tentative en cours, fenêtre fermée,
+         *     échéance soldée), 502 `payment_provider_unavailable` (Jèko n'a pas créé la demande), 503
+         *     `payments_disabled`, 429 (5 par 10 minutes et par référence).
          */
         post: operations["v1.payments.retry"];
         delete?: never;
@@ -1994,6 +2022,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.payments.abandon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `PaymentStatusResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PaymentStatusResource"];
+                    };
                 };
             };
             /** @description Too many requests */

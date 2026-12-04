@@ -398,6 +398,9 @@ export type PageSections = {
       retry_label: string;
       expired_title: string;
       expired_text: string;
+      /** « Paiement non abouti » : attempt released on Jèko's error return (C94). */
+      abandoned_title: string;
+      abandoned_text: string;
       back_label: string;
       kicker: string;
       ussd_title: string;
