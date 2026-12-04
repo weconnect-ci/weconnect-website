@@ -9,7 +9,6 @@ import { browserRequest } from "@/lib/api/browser";
 import type { components } from "@/lib/api/schema";
 import { fillTemplate, formatDate, formatFcfa } from "@/lib/format";
 import { isPaymentMethod, isPaymentReference, paymentMethod } from "@/lib/payments";
-import { registryGaps as gaps } from "@/lib/registry-gaps";
 import type { LayoutErrors, PageSections } from "@/lib/types";
 
 type Payment = components["schemas"]["VerifiedPaymentResource"]["payment"];
@@ -24,15 +23,15 @@ const STATUS_KEYS = {
 } as const;
 
 /** Name of the method: the mobile money brand, or the channel of a payment made by hand. */
-function methodName(payment: Payment): string {
+function methodName(payment: Payment, result: Content["result"]): string {
   if (payment.payment_method && isPaymentMethod(payment.payment_method)) return paymentMethod(payment.payment_method).name;
   switch (payment.channel) {
     case "cash":
-      return gaps["dues_verify.result.channel_cash"];
+      return result.channel_cash;
     case "bank_transfer":
-      return gaps["dues_verify.result.channel_bank_transfer"];
+      return result.channel_bank_transfer;
     default:
-      return gaps["dues_verify.result.channel_other"];
+      return result.channel_other;
   }
 }
 
@@ -50,20 +49,20 @@ function PaymentCard({ payment, result }: { payment: Payment; result: Content["r
           <dd>{payment.label}</dd>
         </div>
         <div>
-          <dt>{gaps["dues_verify.result.reference_label"]}</dt>
+          <Editable as="dt" k="dues_verify.result.reference_label" value={result.reference_label} />
           <dd className="is-code" translate="no">
             {payment.reference}
           </dd>
         </div>
         <div>
           <Editable as="dt" k="dues_verify.result.date_label" value={result.date_label} />
-          <dd>{payment.paid_at ? formatDate(payment.paid_at) : gaps["dues_verify.result.not_paid_date"]}</dd>
+          <dd>{payment.paid_at ? formatDate(payment.paid_at) : result.not_paid_date}</dd>
         </div>
         <div className="is-wide">
           <Editable as="dt" k="dues_verify.result.method_label" value={result.method_label} />
           <dd className="verify-card-method">
             {method ? <PayMark method={method.value} mark={method.mark} logo={method.logo} /> : null}
-            <span translate="no">{methodName(payment)}</span>
+            <span translate="no">{methodName(payment, result)}</span>
           </dd>
         </div>
       </dl>
@@ -107,7 +106,7 @@ export function PaymentVerify({
     const reference = String(data.get("reference") ?? "").trim().toUpperCase();
     const phone = String(data.get("phone") ?? "").trim();
     if (!isPaymentReference(reference)) {
-      setReferenceError(gaps["dues_verify.form.reference_error"]);
+      setReferenceError(form.reference_error);
       requestAnimationFrame(() => formRef.current?.querySelector<HTMLInputElement>("#verify-reference")?.focus());
       return;
     }
@@ -186,7 +185,7 @@ export function PaymentVerify({
         <div className="register-foot">
           <button type="submit" className="btn btn-primary register-submit" disabled={sending} aria-disabled={locked || undefined}>
             <span className="btn-label">
-              {sending ? gaps["dues_verify.form.searching_label"] : <Editable k="dues_verify.form.submit_label" value={form.submit_label} />}
+              {sending ? form.searching_label : <Editable k="dues_verify.form.submit_label" value={form.submit_label} />}
             </span>
             <span className="btn-arrow" aria-hidden="true">
               <Icon name="arrow" className="btn-arrow-icon" strokeWidth={2.2} />
@@ -200,7 +199,7 @@ export function PaymentVerify({
         {found ? (
           <section className="verify-result" aria-labelledby="verify-result-title">
             <h3 id="verify-result-title" className="register-legend">
-              {found.kind === "history" ? <Editable k="dues_verify.result.history_title" value={result.history_title} /> : gaps["dues_verify.result.single_title"]}
+              {found.kind === "history" ? <Editable k="dues_verify.result.history_title" value={result.history_title} /> : <Editable k="dues_verify.result.single_title" value={result.single_title} />}
             </h3>
             <ul className="verify-list">
               {(found.kind === "history" ? found.payments : [found.payment]).map((payment) => (

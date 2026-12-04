@@ -1,7 +1,6 @@
-import { Editable } from "@/components/edit/Editable";
+import { Editable, EditableTemplate } from "@/components/edit/Editable";
 import { Icon } from "@/components/ui/Icon";
 import { fillTemplate, formatDate, formatFcfa } from "@/lib/format";
-import { registryGaps } from "@/lib/registry-gaps";
 import type { LayoutUi, PageSections, TicketType } from "@/lib/types";
 
 type PriceLabels = Pick<LayoutUi, "price_free" | "price_from">;
@@ -56,7 +55,7 @@ export function TicketList({ tickets, labels, ui }: { tickets: TicketType[]; lab
             {!ticket.on_sale && ticket.sales_start_at ? (
               <p className="event-ticket-until is-later">
                 <Icon name="clock" className="icon-sm" />
-                {fillTemplate(registryGaps["event_detail.labels.sales_from"], { date: formatDate(ticket.sales_start_at) })}
+                <EditableTemplate k="event_detail.labels.sales_from" value={labels.sales_from} values={{ date: formatDate(ticket.sales_start_at) }} />
               </p>
             ) : ticket.sales_end_at ? (
               <p className="event-ticket-until">

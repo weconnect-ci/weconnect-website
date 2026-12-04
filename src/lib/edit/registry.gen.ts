@@ -5,7 +5,7 @@
 export const REGISTRY_SCHEMA = 1;
 
 /** Fingerprint of the registry, sent by the site in the `ready` message of edit mode (§6.7, §8.4). */
-export const REGISTRY_HASH = "sha256:f423a1a9f161a990830c1e578223788ebfa9eafe31a241ab0ded99492b050ea3";
+export const REGISTRY_HASH = "sha256:79d5538d26aeeb9abd0417ff28db12223ce84221da7a5f4894eae1506977dc28";
 
 export const ICON_NAMES = [
   "shield",
@@ -227,6 +227,10 @@ export type EditKey =
   | "dues.lookup.phone_label"
   | "dues.lookup.submit_label"
   | "dues.lookup.not_found_text"
+  | "dues.lookup.member_code_error"
+  | "dues.lookup.phone_error"
+  | "dues.lookup.searching_label"
+  | "dues.lookup.change_label"
   | "dues.dues.title"
   | "dues.dues.empty_text"
   | "dues.dues.amount_due_label"
@@ -236,6 +240,17 @@ export type EditKey =
   | "dues.dues.payment_label"
   | "dues.dues.consent_label"
   | "dues.dues.submit_label"
+  | "dues.dues.greeting"
+  | "dues.dues.due_date_text"
+  | "dues.dues.choose_label"
+  | "dues.dues.status_unpaid"
+  | "dues.dues.status_partial"
+  | "dues.dues.offline_text"
+  | "dues.dues.amount_note"
+  | "dues.dues.method_error"
+  | "dues.dues.consent_error"
+  | "dues.dues.submitting_label"
+  | "dues.dues.redirecting_label"
   | "dues_verify.__order"
   | "dues_verify.hero.kicker"
   | "dues_verify.hero.title"
@@ -251,6 +266,8 @@ export type EditKey =
   | "dues_verify.form.phone_help"
   | "dues_verify.form.submit_label"
   | "dues_verify.form.not_found_text"
+  | "dues_verify.form.reference_error"
+  | "dues_verify.form.searching_label"
   | "dues_verify.result.status_pending"
   | "dues_verify.result.status_success"
   | "dues_verify.result.status_failed"
@@ -260,6 +277,12 @@ export type EditKey =
   | "dues_verify.result.date_label"
   | "dues_verify.result.method_label"
   | "dues_verify.result.label_label"
+  | "dues_verify.result.reference_label"
+  | "dues_verify.result.single_title"
+  | "dues_verify.result.channel_cash"
+  | "dues_verify.result.channel_bank_transfer"
+  | "dues_verify.result.channel_other"
+  | "dues_verify.result.not_paid_date"
   | "event_detail.__order"
   | "event_detail.labels.kicker_upcoming"
   | "event_detail.labels.kicker_past"
@@ -281,6 +304,7 @@ export type EditKey =
   | "event_detail.labels.eligibility_alumni"
   | "event_detail.labels.eligibility_members"
   | "event_detail.labels.sales_until"
+  | "event_detail.labels.sales_from"
   | "event_detail.registration.title"
   | "event_detail.registration.intro"
   | "event_detail.registration.first_name"
@@ -301,6 +325,26 @@ export type EditKey =
   | "event_detail.registration.closed_text"
   | "event_detail.registration.free_success_title"
   | "event_detail.registration.free_success_text"
+  | "event_detail.registration.loading_text"
+  | "event_detail.registration.unavailable_text"
+  | "event_detail.registration.reload_label"
+  | "event_detail.registration.not_open_text"
+  | "event_detail.registration.no_ticket_text"
+  | "event_detail.registration.ticket_sold_out"
+  | "event_detail.registration.specialty_placeholder"
+  | "event_detail.registration.cohort_placeholder"
+  | "event_detail.registration.photo_choose"
+  | "event_detail.registration.photo_change"
+  | "event_detail.registration.photo_too_big"
+  | "event_detail.registration.photo_wrong_type"
+  | "event_detail.registration.required_error"
+  | "event_detail.registration.email_error"
+  | "event_detail.registration.choice_error"
+  | "event_detail.registration.consent_error"
+  | "event_detail.registration.total_label"
+  | "event_detail.registration.submitting_label"
+  | "event_detail.registration.redirecting_label"
+  | "event_detail.registration.ticket_button"
   | "events.__order"
   | "events.hero.kicker"
   | "events.hero.title"
@@ -547,6 +591,7 @@ export type EditKey =
   | "payment_return.states.pending_text"
   | "payment_return.states.success_title"
   | "payment_return.states.success_text"
+  | "payment_return.states.success_dues_text"
   | "payment_return.states.ticket_button"
   | "payment_return.states.receipt_button"
   | "payment_return.states.failed_title"
@@ -1749,9 +1794,17 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 60
   },
+  "dues_verify.form.reference_error": {
+    "type": "text",
+    "max": 200
+  },
   "dues_verify.form.reference_label": {
     "type": "text",
     "max": 60
+  },
+  "dues_verify.form.searching_label": {
+    "type": "text",
+    "max": 40
   },
   "dues_verify.form.submit_label": {
     "type": "text",
@@ -1792,6 +1845,18 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 60
   },
+  "dues_verify.result.channel_bank_transfer": {
+    "type": "text",
+    "max": 40
+  },
+  "dues_verify.result.channel_cash": {
+    "type": "text",
+    "max": 40
+  },
+  "dues_verify.result.channel_other": {
+    "type": "text",
+    "max": 40
+  },
   "dues_verify.result.date_label": {
     "type": "text",
     "max": 60
@@ -1805,6 +1870,18 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "max": 60
   },
   "dues_verify.result.method_label": {
+    "type": "text",
+    "max": 60
+  },
+  "dues_verify.result.not_paid_date": {
+    "type": "text",
+    "max": 60
+  },
+  "dues_verify.result.reference_label": {
+    "type": "text",
+    "max": 60
+  },
+  "dues_verify.result.single_title": {
     "type": "text",
     "max": 60
   },
@@ -1828,6 +1905,10 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 60
   },
+  "dues.dues.amount_note": {
+    "type": "textarea",
+    "max": 300
+  },
   "dues.dues.amount_paid_label": {
     "type": "text",
     "max": 60
@@ -1836,11 +1917,35 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 60
   },
+  "dues.dues.choose_label": {
+    "type": "text",
+    "max": 60
+  },
+  "dues.dues.consent_error": {
+    "type": "text",
+    "max": 200
+  },
   "dues.dues.consent_label": {
     "type": "text",
     "max": 300
   },
+  "dues.dues.due_date_text": {
+    "type": "text",
+    "max": 80
+  },
   "dues.dues.empty_text": {
+    "type": "textarea",
+    "max": 300
+  },
+  "dues.dues.greeting": {
+    "type": "text",
+    "max": 80
+  },
+  "dues.dues.method_error": {
+    "type": "text",
+    "max": 200
+  },
+  "dues.dues.offline_text": {
     "type": "textarea",
     "max": 300
   },
@@ -1848,11 +1953,27 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 60
   },
+  "dues.dues.redirecting_label": {
+    "type": "text",
+    "max": 40
+  },
   "dues.dues.remaining_label": {
     "type": "text",
     "max": 60
   },
+  "dues.dues.status_partial": {
+    "type": "text",
+    "max": 40
+  },
+  "dues.dues.status_unpaid": {
+    "type": "text",
+    "max": 40
+  },
   "dues.dues.submit_label": {
+    "type": "text",
+    "max": 40
+  },
+  "dues.dues.submitting_label": {
     "type": "text",
     "max": 40
   },
@@ -1891,9 +2012,17 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "accents",
     "of": "title"
   },
+  "dues.lookup.change_label": {
+    "type": "text",
+    "max": 60
+  },
   "dues.lookup.intro": {
     "type": "textarea",
     "max": 300
+  },
+  "dues.lookup.member_code_error": {
+    "type": "text",
+    "max": 200
   },
   "dues.lookup.member_code_help": {
     "type": "text",
@@ -1907,7 +2036,15 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "textarea",
     "max": 300
   },
+  "dues.lookup.phone_error": {
+    "type": "text",
+    "max": 200
+  },
   "dues.lookup.phone_label": {
+    "type": "text",
+    "max": 40
+  },
+  "dues.lookup.searching_label": {
     "type": "text",
     "max": 40
   },
@@ -1987,6 +2124,10 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 40
   },
+  "event_detail.labels.sales_from": {
+    "type": "text",
+    "max": 80
+  },
   "event_detail.labels.sales_until": {
     "type": "text",
     "max": 80
@@ -2003,6 +2144,10 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 80
   },
+  "event_detail.registration.choice_error": {
+    "type": "text",
+    "max": 200
+  },
   "event_detail.registration.closed_text": {
     "type": "textarea",
     "max": 300
@@ -2011,6 +2156,14 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 40
   },
+  "event_detail.registration.cohort_placeholder": {
+    "type": "text",
+    "max": 80
+  },
+  "event_detail.registration.consent_error": {
+    "type": "text",
+    "max": 200
+  },
   "event_detail.registration.consent_label": {
     "type": "text",
     "max": 300
@@ -2018,6 +2171,10 @@ export const FIELD_META: Record<string, FieldMeta> = {
   "event_detail.registration.email": {
     "type": "text",
     "max": 40
+  },
+  "event_detail.registration.email_error": {
+    "type": "text",
+    "max": 200
   },
   "event_detail.registration.first_name": {
     "type": "text",
@@ -2039,6 +2196,18 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 40
   },
+  "event_detail.registration.loading_text": {
+    "type": "text",
+    "max": 80
+  },
+  "event_detail.registration.no_ticket_text": {
+    "type": "textarea",
+    "max": 300
+  },
+  "event_detail.registration.not_open_text": {
+    "type": "textarea",
+    "max": 300
+  },
   "event_detail.registration.payment_label": {
     "type": "text",
     "max": 40
@@ -2051,7 +2220,35 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 40
   },
+  "event_detail.registration.photo_change": {
+    "type": "text",
+    "max": 40
+  },
+  "event_detail.registration.photo_choose": {
+    "type": "text",
+    "max": 40
+  },
   "event_detail.registration.photo_help": {
+    "type": "text",
+    "max": 200
+  },
+  "event_detail.registration.photo_too_big": {
+    "type": "text",
+    "max": 200
+  },
+  "event_detail.registration.photo_wrong_type": {
+    "type": "text",
+    "max": 200
+  },
+  "event_detail.registration.redirecting_label": {
+    "type": "text",
+    "max": 40
+  },
+  "event_detail.registration.reload_label": {
+    "type": "text",
+    "max": 40
+  },
+  "event_detail.registration.required_error": {
     "type": "text",
     "max": 200
   },
@@ -2063,6 +2260,10 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 40
   },
+  "event_detail.registration.specialty_placeholder": {
+    "type": "text",
+    "max": 80
+  },
   "event_detail.registration.submit_free_label": {
     "type": "text",
     "max": 40
@@ -2071,13 +2272,33 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 40
   },
+  "event_detail.registration.submitting_label": {
+    "type": "text",
+    "max": 40
+  },
+  "event_detail.registration.ticket_button": {
+    "type": "text",
+    "max": 40
+  },
   "event_detail.registration.ticket_label": {
+    "type": "text",
+    "max": 40
+  },
+  "event_detail.registration.ticket_sold_out": {
     "type": "text",
     "max": 40
   },
   "event_detail.registration.title": {
     "type": "text",
     "max": 90
+  },
+  "event_detail.registration.total_label": {
+    "type": "text",
+    "max": 40
+  },
+  "event_detail.registration.unavailable_text": {
+    "type": "textarea",
+    "max": 300
   },
   "events.cta.button_href": {
     "type": "link"
@@ -3055,6 +3276,10 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "max": 40
   },
   "payment_return.states.slow_text": {
+    "type": "textarea",
+    "max": 300
+  },
+  "payment_return.states.success_dues_text": {
     "type": "textarea",
     "max": 300
   },

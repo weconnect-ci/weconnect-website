@@ -191,6 +191,8 @@ export type PageSections = {
       eligibility_members: string;
       /** `{date}`: last day of sale. */
       sales_until: string;
+      /** `{date}`: first day of sale (C57). */
+      sales_from: string;
     };
     /** Registration form (§13 step 9, contract backend F9 §5). */
     registration: {
@@ -216,6 +218,27 @@ export type PageSections = {
       closed_text: string;
       free_success_title: string;
       free_success_text: string;
+      loading_text: string;
+      unavailable_text: string;
+      reload_label: string;
+      /** `{date}`: opening of the registrations. */
+      not_open_text: string;
+      no_ticket_text: string;
+      ticket_sold_out: string;
+      specialty_placeholder: string;
+      cohort_placeholder: string;
+      photo_choose: string;
+      photo_change: string;
+      photo_too_big: string;
+      photo_wrong_type: string;
+      required_error: string;
+      email_error: string;
+      choice_error: string;
+      consent_error: string;
+      total_label: string;
+      submitting_label: string;
+      redirecting_label: string;
+      ticket_button: string;
     };
   };
   achievements: {
@@ -302,6 +325,10 @@ export type PageSections = {
       phone_label: string;
       submit_label: string;
       not_found_text: string;
+      member_code_error: string;
+      phone_error: string;
+      searching_label: string;
+      change_label: string;
     };
     dues: {
       title: string;
@@ -314,6 +341,19 @@ export type PageSections = {
       /** `{privacy}`: link to the privacy page when it exists. */
       consent_label: string;
       submit_label: string;
+      /** `{first_name}`: first name of the member found. */
+      greeting: string;
+      /** `{date}`: due date of the campaign. */
+      due_date_text: string;
+      choose_label: string;
+      status_unpaid: string;
+      status_partial: string;
+      offline_text: string;
+      amount_note: string;
+      method_error: string;
+      consent_error: string;
+      submitting_label: string;
+      redirecting_label: string;
     };
   };
   /** `/cotisation/verifier` (§13 step 11): « Vérifier un paiement » by its reference. */
@@ -325,6 +365,8 @@ export type PageSections = {
       phone_help: string;
       submit_label: string;
       not_found_text: string;
+      reference_error: string;
+      searching_label: string;
     };
     result: {
       status_pending: string;
@@ -336,6 +378,12 @@ export type PageSections = {
       date_label: string;
       method_label: string;
       label_label: string;
+      reference_label: string;
+      single_title: string;
+      channel_cash: string;
+      channel_bank_transfer: string;
+      channel_other: string;
+      not_paid_date: string;
     };
   };
   /** `/paiement/retour` (§13 step 10): one text per state of the payment. */
@@ -368,6 +416,8 @@ export type PageSections = {
       object_label: string;
       not_found_title: string;
       not_found_text: string;
+      /** Success of a membership due (C83): no ticket, no QR code. */
+      success_dues_text: string;
     };
   };
 };
