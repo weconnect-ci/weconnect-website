@@ -1421,6 +1421,7 @@ a.contact-card:hover .contact-card-arrow {
 }
 
 .pay-return.is-failed .pay-return-visual,
+.pay-return.is-abandoned .pay-return-visual,
 .pay-return.is-not_found .pay-return-visual {
   background: #fdeeee;
   color: #b42318;

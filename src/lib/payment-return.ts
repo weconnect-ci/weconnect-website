@@ -9,7 +9,7 @@ import { fillTemplate } from "@/lib/format";
 import type { LayoutErrors } from "@/lib/types";
 
 export type PaymentStatus = components["schemas"]["PaymentStatusResource"];
-export type PaymentView = "loading" | "pending" | "success" | "failed" | "expired" | "not_found";
+export type PaymentView = "loading" | "pending" | "success" | "failed" | "abandoned" | "expired" | "not_found";
 type Failure = Extract<BrowserResult<unknown>, { ok: false }>;
 
 /**
@@ -21,7 +21,8 @@ type Failure = Extract<BrowserResult<unknown>, { ok: false }>;
  */
 export function viewOf(status: PaymentStatus, now: number, released: boolean): PaymentView {
   if (status.status === "success") return "success";
-  if (released && (status.status !== "pending" || status.registration?.status === "expired")) return "failed";
+  // A membership due released by abandon only closes its payment: no place to speak of.
+  if (released && (status.status !== "pending" || status.registration?.status === "expired")) return status.registration !== null ? "abandoned" : "failed";
   const expired =
     status.registration?.status === "expired" || (status.expires_at !== null && Date.parse(status.expires_at) <= now);
   if (expired) return "expired";
@@ -33,9 +34,9 @@ export function viewOf(status: PaymentStatus, now: number, released: boolean): P
  * (C94: the backend reactivates it if a place is left, otherwise a 409 says why). A membership due
  * keeps `retry_allowed` only.
  */
-export function retryOffered(status: PaymentStatus, view: PaymentView, released: boolean): boolean {
-  if (view !== "failed" && view !== "expired") return false;
-  return status.retry_allowed || (status.registration !== null && (view === "expired" || released));
+export function retryOffered(status: PaymentStatus, view: PaymentView): boolean {
+  if (view !== "failed" && view !== "abandoned" && view !== "expired") return false;
+  return status.retry_allowed || (status.registration !== null && view !== "failed");
 }
 
 /** 409 codes of `retry` that end the attempt (C94): the message stays, the form is not offered again. */

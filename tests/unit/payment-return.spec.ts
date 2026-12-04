@@ -44,12 +44,12 @@ const conflict = (code: ApiError["code"]) => ({ ok: false as const, status: 409,
 
 test("an attempt released by abandon is « non abouti », even with an expired registration", () => {
   const released = status({ status: "cancelled", registration: { reference: "WCR-ABCDEFGH23", status: "expired" } });
-  expect(viewOf(released, NOW, true)).toBe("failed");
+  expect(viewOf(released, NOW, true)).toBe("abandoned");
   expect(viewOf(released, NOW, false)).toBe("expired");
   expect(viewOf(status({ status: "success" }), NOW, true)).toBe("success");
   expect(viewOf(status({ status: "pending" }), NOW, true)).toBe("pending");
   // Jèko did not answer: the payment stays pending, the place is released all the same (F14 §5).
-  expect(viewOf(status({ status: "pending", registration: { reference: "WCR-ABCDEFGH23", status: "expired" } }), NOW, true)).toBe("failed");
+  expect(viewOf(status({ status: "pending", registration: { reference: "WCR-ABCDEFGH23", status: "expired" } }), NOW, true)).toBe("abandoned");
 });
 
 test("without abandon, the reservation past its deadline is « expirée »", () => {
@@ -60,16 +60,17 @@ test("without abandon, the reservation past its deadline is « expirée »", () 
 
 test("« Réessayer » is offered on a released or expired event attempt, dues keep retry_allowed", () => {
   const expired = status({ registration: { reference: "WCR-ABCDEFGH23", status: "expired" } });
-  expect(retryOffered(expired, "failed", true)).toBe(true);
-  expect(retryOffered(expired, "expired", false)).toBe(true);
-  expect(retryOffered(status({ retry_allowed: true }), "failed", false)).toBe(true);
-  expect(retryOffered(status(), "failed", false)).toBe(false);
-  expect(retryOffered(status({ retry_allowed: true }), "pending", false)).toBe(false);
-  expect(retryOffered(status({ retry_allowed: true, status: "success" }), "success", false)).toBe(false);
+  expect(retryOffered(expired, "abandoned")).toBe(true);
+  expect(retryOffered(expired, "expired")).toBe(true);
+  expect(retryOffered(status({ retry_allowed: true }), "failed")).toBe(true);
+  expect(retryOffered(status(), "failed")).toBe(false);
+  expect(retryOffered(status({ retry_allowed: true }), "pending")).toBe(false);
+  expect(retryOffered(status({ retry_allowed: true, status: "success" }), "success")).toBe(false);
 
   const due = status({ payable: { type: "membership_due", label: "Cotisation 2026" }, registration: null, expires_at: null });
-  expect(retryOffered(due, "failed", true)).toBe(false);
-  expect(retryOffered({ ...due, retry_allowed: true }, "failed", true)).toBe(true);
+  expect(viewOf(due, NOW, true)).toBe("failed");
+  expect(retryOffered(due, "failed")).toBe(false);
+  expect(retryOffered({ ...due, retry_allowed: true }, "failed")).toBe(true);
 });
 
 test("each 409 of retry has its own message from the registry, and closes the form", () => {

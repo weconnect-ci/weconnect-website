@@ -88,7 +88,7 @@ test("refused payment: released at once, the same e-mail registers again and pay
 
   // Jèko's errorUrl (issue=error): « Paiement non abouti » with « Réessayer », without waiting.
   await page.waitForURL(/\/paiement\/retour\?ref=WCP-.*issue=error/, { timeout: 30_000 });
-  await expect(page.locator(".pay-return.is-failed")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".pay-return.is-abandoned")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".pay-retry")).toBeVisible();
 
   // The e-mail is free again: a new registration goes through, to the confirmed payment.

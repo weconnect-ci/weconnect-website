@@ -28,12 +28,13 @@ const ABANDON_EVERY_MS = 10_000;
 /**
  * `/paiement/retour?ref=WCP-…` (ARCHITECTURE §13 step 10, contract backend F8 §7.1): follows a
  * payment until Jèko's answer, then shows « Paiement confirmé » (ticket and receipt), « Paiement
- * non abouti » (« Réessayer », with another method if wanted) or « Réservation expirée »
+ * échoué » (« Réessayer », with another method if wanted) or « Réservation expirée »
  * (« Réessayer » too: the backend reactivates the attempt if a place is left, C94). With MTN or
  * Moov (`moyen`, set by our own retry), the waiting screen asks to confirm on the phone.
  *
  * Back from Jèko with `issue=error`, the attempt is released at once (`abandon`, C94): the place
- * and the e-mail are free again, without waiting for the end of the reservation.
+ * and the e-mail are free again, without waiting for the end of the reservation, and the page
+ * says « Paiement non abouti » (`abandoned_*`) with « Réessayer ».
  */
 export function PaymentReturn({
   apiUrl,
@@ -59,7 +60,7 @@ export function PaymentReturn({
   const [view, setView] = useState<View>(reference ? "loading" : "not_found");
   /** What the loop asks the API: `abandon` first on Jèko's error return, then `status`. */
   const [mode, setMode] = useState<"abandon" | "status" | null>(reference ? (abandon ? "abandon" : "status") : null);
-  /** `abandon` answered: a closed payment is « Paiement non abouti », never « expirée ». */
+  /** `abandon` answered: a closed attempt is « Paiement non abouti », never « expirée ». */
   const [released, setReleased] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -201,6 +202,7 @@ export function PaymentReturn({
     pending: ussd ? "smartphone" : "clock",
     success: "check",
     failed: "cross",
+    abandoned: "cross",
     expired: "clock",
     not_found: "alert",
   } as const;
@@ -211,6 +213,8 @@ export function PaymentReturn({
         return <Editable as="h1" className="pay-return-title" k="payment_return.states.success_title" value={content.success_title} />;
       case "failed":
         return <Editable as="h1" className="pay-return-title" k="payment_return.states.failed_title" value={content.failed_title} />;
+      case "abandoned":
+        return <Editable as="h1" className="pay-return-title" k="payment_return.states.abandoned_title" value={content.abandoned_title} />;
       case "expired":
         return <Editable as="h1" className="pay-return-title" k="payment_return.states.expired_title" value={content.expired_title} />;
       case "not_found":
@@ -237,6 +241,8 @@ export function PaymentReturn({
       }
       case "failed":
         return <Editable as="p" className="pay-return-text" k="payment_return.states.failed_text" value={content.failed_text} />;
+      case "abandoned":
+        return <Editable as="p" className="pay-return-text" k="payment_return.states.abandoned_text" value={content.abandoned_text} />;
       case "expired":
         return <Editable as="p" className="pay-return-text" k="payment_return.states.expired_text" value={content.expired_text} />;
       case "not_found":
@@ -253,7 +259,7 @@ export function PaymentReturn({
   };
 
   const waiting = view === "pending" || view === "loading";
-  const canRetry = status !== null && retryOffered(status, view, released);
+  const canRetry = status !== null && retryOffered(status, view);
 
   return (
     <div className={`pay-return is-${view}${ussd ? " is-ussd" : ""}`}>
