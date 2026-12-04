@@ -6,6 +6,7 @@ import { type ChangeEvent, type FormEvent, type ReactNode, useCallback, useEffec
 import { Editable, EditableTemplate } from "@/components/edit/Editable";
 import { useEditScope } from "@/components/edit/EditContext";
 import { eligibilityLabel, ticketPrice } from "@/components/events/TicketList";
+import { AlumniFields } from "@/components/forms/AlumniFields";
 import { Icon } from "@/components/ui/Icon";
 import { browserRequest, type BrowserResult } from "@/lib/api/browser";
 import type { components } from "@/lib/api/schema";
@@ -164,7 +165,6 @@ export function RegistrationForm({
   const tickets = useMemo(() => availability?.ticket_types ?? [], [availability]);
   const ticket = tickets.find((t) => t.id === ticketId) ?? null;
   const paid = (ticket?.price ?? 0) > 0;
-  const specialtyCohorts = cohorts.filter((c) => String(c.specialty_id) === specialty);
   const minutes = availability?.hold_minutes ?? 30;
   const left = placesLeft(availability?.remaining ?? null, ui);
 
@@ -486,70 +486,36 @@ export function RegistrationForm({
             </div>
           </div>
 
-          <label className="check-field">
-            <input
-              type="checkbox"
-              checked={alumni}
-              onChange={(e) => {
-                setAlumni(e.target.checked);
-                clearError("specialty_id");
-                clearError("cohort_id");
-              }}
-            />
-            <span className="check-box" aria-hidden="true">
-              <Icon name="check" className="icon-sm" strokeWidth={3} />
-            </span>
-            <Editable k="event_detail.registration.alumni_label" value={content.alumni_label} />
-          </label>
-
-          {alumni ? (
-            <div className="form-grid register-alumni">
-              <div className={`field${fieldErrors.specialty_id ? " is-invalid" : ""}`}>
-                <select
-                  id="reg-specialty"
-                  value={specialty}
-                  data-field="specialty_id"
-                  onChange={(e) => {
-                    setSpecialty(e.target.value);
-                    setCohort("");
-                    clearError("specialty_id");
-                  }}
-                  {...invalid("specialty_id")}
-                >
-                  <option value="">{content.specialty_placeholder}</option>
-                  {specialties.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title}
-                    </option>
-                  ))}
-                </select>
-                <Editable as="label" htmlFor="reg-specialty" className="is-fixed" k="event_detail.registration.specialty_label" value={content.specialty_label} after={<span aria-hidden="true"> *</span>} />
-                {fieldError("specialty_id")}
-              </div>
-              <div className={`field${fieldErrors.cohort_id ? " is-invalid" : ""}`}>
-                <select
-                  id="reg-cohort"
-                  value={cohort}
-                  disabled={!specialty}
-                  data-field="cohort_id"
-                  onChange={(e) => {
-                    setCohort(e.target.value);
-                    clearError("cohort_id");
-                  }}
-                  {...invalid("cohort_id")}
-                >
-                  <option value="">{content.cohort_placeholder}</option>
-                  {specialtyCohorts.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.year ? `${c.name} (${c.year})` : c.name}
-                    </option>
-                  ))}
-                </select>
-                <Editable as="label" htmlFor="reg-cohort" className="is-fixed" k="event_detail.registration.cohort_label" value={content.cohort_label} after={<span aria-hidden="true"> *</span>} />
-                {fieldError("cohort_id")}
-              </div>
-            </div>
-          ) : null}
+          <AlumniFields
+            idPrefix="reg"
+            alumni={alumni}
+            specialty={specialty}
+            cohort={cohort}
+            specialties={specialties}
+            cohorts={cohorts}
+            errors={fieldErrors}
+            texts={{
+              alumni: { value: content.alumni_label, k: "event_detail.registration.alumni_label" },
+              specialty: { value: content.specialty_label, k: "event_detail.registration.specialty_label" },
+              specialtyPlaceholder: { value: content.specialty_placeholder, k: "event_detail.registration.specialty_placeholder" },
+              cohort: { value: content.cohort_label, k: "event_detail.registration.cohort_label" },
+              cohortPlaceholder: { value: content.cohort_placeholder, k: "event_detail.registration.cohort_placeholder" },
+            }}
+            onAlumni={(checked) => {
+              setAlumni(checked);
+              clearError("specialty_id");
+              clearError("cohort_id");
+            }}
+            onSpecialty={(id) => {
+              setSpecialty(id);
+              setCohort("");
+              clearError("specialty_id");
+            }}
+            onCohort={(id) => {
+              setCohort(id);
+              clearError("cohort_id");
+            }}
+          />
         </fieldset>
 
         {paid ? (

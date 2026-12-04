@@ -270,27 +270,22 @@ export type PageSections = {
     form: HeadingNoLead & {
       step1_label: string;
       step2_label: string;
-      /** Today's single « Nom complet » field, until the form is split in F6 (§13 step 8). */
-      name_label: string;
       first_name_label: string;
       last_name_label: string;
       email_label: string;
       phone_label: string;
       specialty_label: string;
-      specialty_none_label: string;
       cohort_label: string;
       message_label: string;
+      /** `{privacy}`: link to the privacy page when it exists. */
       consent_label: string;
       submit_label: string;
       note: string;
       error_text: string;
       success_title: string;
-      /** `{email}` and `{phone}` become links to the contact settings (until F6). */
+      /** `{email}` and `{phone}` become links to the contact settings. */
       success_text: string;
       success_again_label: string;
-      /** Pre-filled message of the mail app (until F6): `{profile}`, `{name}`, `{email}`… */
-      mail_subject: string;
-      mail_body: string;
     };
     contact: Pick<HeadingFields, "kicker" | "title"> & {
       call_label: string;

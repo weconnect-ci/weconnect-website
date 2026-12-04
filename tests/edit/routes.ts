@@ -55,7 +55,7 @@ const boardShown = (prefix: string) => ({
   [`${prefix}.linkedin_label`]: (data: CoverageData) =>
     boardOf(data).some((member) => member.linkedin_url) ? null : "aucun membre n'a de profil LinkedIn",
 });
-const F6 = "formulaire « Rejoindre » branché sur l'API au lot F6 (§13 étape 8)";
+const OBSOLETE_MAIL = "clé transitoire du formulaire de messagerie, obsolète depuis C93 (retrait par Backend après la fusion du site)";
 const AFTER_LOOKUP = "cotisations du membre : affichées seulement après la recherche (code membre et téléphone)";
 const AFTER_LOOKUP_ERROR = "affiché seulement après une recherche infructueuse";
 
@@ -128,12 +128,10 @@ export const coverageRoutes: CoverageRoute[] = [
     path: "/rejoindre",
     page: "join",
     exempt: {
-      "join.form.first_name_label": F6,
-      "join.form.last_name_label": F6,
-      "join.form.cohort_label": F6,
-      "join.form.consent_label": F6,
-      "join.form.mail_subject": "modèle du message pré-rempli, jamais affiché (jusqu'à F6)",
-      "join.form.mail_body": "modèle du message pré-rempli, jamais affiché (jusqu'à F6)",
+      "join.form.name_label": OBSOLETE_MAIL,
+      "join.form.specialty_none_label": OBSOLETE_MAIL,
+      "join.form.mail_subject": OBSOLETE_MAIL,
+      "join.form.mail_body": OBSOLETE_MAIL,
       "join.form.error_text": "affiché seulement après un envoi incomplet",
       "join.form.success_title": "affiché seulement après l'envoi",
       "join.form.success_text": "affiché seulement après l'envoi",

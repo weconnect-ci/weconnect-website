@@ -1984,3 +1984,17 @@ a.contact-card:hover .contact-card-arrow {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* « Rejoindre » (C93): the fields of step 02, disabled together while sending or in edit mode. */
+.join-fields {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.join-fields .alumni-check {
+  margin-top: 0.75rem;
+}
