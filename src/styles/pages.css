@@ -1893,6 +1893,10 @@ a.contact-card:hover .contact-card-arrow {
   color: var(--wc-muted);
 }
 
+.pay-summary.has-fee .dues-total-note {
+  max-width: none;
+}
+
 .verify {
   display: grid;
   gap: 2rem;

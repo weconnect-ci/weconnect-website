@@ -6,12 +6,13 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 import { Editable, EditableTemplate } from "@/components/edit/Editable";
 import { useEditScope } from "@/components/edit/EditContext";
 import { PayMark } from "@/components/payments/PayMark";
+import { ButtonAmount, PaymentSummary } from "@/components/payments/PaymentSummary";
 import { Icon } from "@/components/ui/Icon";
 import { browserRequest, type BrowserResult } from "@/lib/api/browser";
 import type { components } from "@/lib/api/schema";
 import { fillTemplate, formatDate, formatFcfa } from "@/lib/format";
-import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/payments";
-import type { LayoutErrors, LayoutUi, LegalSettings, PageSections } from "@/lib/types";
+import { PAYMENT_METHODS, paymentAmounts, type PaymentMethod } from "@/lib/payments";
+import type { LayoutErrors, LayoutPayments, LayoutUi, LegalSettings, PageSections } from "@/lib/types";
 
 type Lookup = components["schemas"]["DuesLookupResource"];
 type Due = Lookup["dues"][number];
@@ -72,6 +73,7 @@ export function DuesForm({
   apiUrl,
   content,
   errors,
+  payments,
   privacyLabel,
   legal,
 }: {
@@ -79,6 +81,8 @@ export function DuesForm({
   apiUrl: string;
   content: Pick<Content, "lookup" | "dues">;
   errors: LayoutErrors;
+  /** `layout.payments`: fee and total labels of the payment step (C97). */
+  payments: LayoutPayments;
   privacyLabel: LayoutUi["privacy_link_label"];
   legal: LegalSettings;
 }) {
@@ -104,6 +108,8 @@ export function DuesForm({
     if (formError) errorRef.current?.focus();
   }, [formError]);
   const due: Due | null = found?.dues.find((d) => d.id === dueId) ?? null;
+  // What the member pays (C97): the rest of the due, the transaction fee and the total, from the API.
+  const amounts = due ? paymentAmounts(due.amount ?? due.remaining, due.transaction_fee, due.total) : null;
 
   const clearError = (field: Field) => setFieldErrors((current) => ({ ...current, [field]: undefined }));
   const invalid = (field: Field) => (fieldErrors[field] ? { "aria-invalid": true as const, "aria-describedby": `${field}-error` } : {});
@@ -423,18 +429,25 @@ export function DuesForm({
               {errorBox}
 
               <div className="register-foot">
-                <p className="register-total">
-                  <Editable k="dues.dues.amount_to_pay_label" value={dues.amount_to_pay_label} />
-                  <strong>{formatFcfa(due.remaining)}</strong>
-                  <small className="dues-total-note"><Editable k="dues.dues.amount_note" value={dues.amount_note} /></small>
-                </p>
+                {amounts ? (
+                  <PaymentSummary
+                    caption={<Editable k="dues.dues.amount_to_pay_label" value={dues.amount_to_pay_label} />}
+                    item={due.campaign.title}
+                    amounts={amounts}
+                    payments={payments}
+                    note={<Editable as="small" className="dues-total-note" k="dues.dues.amount_note" value={dues.amount_note} />}
+                  />
+                ) : null}
                 {submitButton(
                   redirecting ? (
                     dues.redirecting_label
                   ) : sending ? (
                     dues.submitting_label
                   ) : (
-                    <Editable k="dues.dues.submit_label" value={dues.submit_label} />
+                    <>
+                      <Editable k="dues.dues.submit_label" value={dues.submit_label} />
+                      {amounts ? <ButtonAmount total={amounts.total} /> : null}
+                    </>
                   ),
                 )}
               </div>

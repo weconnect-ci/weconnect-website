@@ -10,9 +10,10 @@ import { AlumniFields } from "@/components/forms/AlumniFields";
 import { Icon } from "@/components/ui/Icon";
 import { browserRequest, type BrowserResult } from "@/lib/api/browser";
 import type { components } from "@/lib/api/schema";
-import { fillTemplate, formatDate, formatFcfa } from "@/lib/format";
-import { PAYMENT_METHODS, showsFeeHint, type PaymentMethod } from "@/lib/payments";
+import { fillTemplate, formatDate } from "@/lib/format";
+import { PAYMENT_METHODS, paymentAmounts, showsFeeHint, type PaymentMethod } from "@/lib/payments";
 import { PayMark } from "@/components/payments/PayMark";
+import { ButtonAmount, PaymentSummary } from "@/components/payments/PaymentSummary";
 import type { EditKey } from "@/lib/edit/registry.gen";
 import type {
   Cohort,
@@ -180,6 +181,8 @@ export function RegistrationForm({
   const tickets = useMemo(() => availability?.ticket_types ?? [], [availability]);
   const ticket = tickets.find((t) => t.id === ticketId) ?? null;
   const paid = (ticket?.price ?? 0) > 0;
+  // What the payer pays (C97): price, transaction fee and total of the tariff, from the API.
+  const amounts = ticket && paid ? paymentAmounts(ticket.price, ticket.transaction_fee, ticket.total) : null;
   const minutes = availability?.hold_minutes ?? 30;
   const left = placesLeft(availability?.remaining ?? null, ui);
 
@@ -601,11 +604,13 @@ export function RegistrationForm({
         ) : null}
 
         <div className="register-foot">
-          {ticket && paid ? (
-            <p className="register-total">
-              <Editable k="event_detail.registration.total_label" value={content.total_label} />
-              <strong>{formatFcfa(ticket.price)}</strong>
-            </p>
+          {ticket && amounts ? (
+            <PaymentSummary
+              caption={<Editable k="event_detail.registration.total_label" value={content.total_label} />}
+              item={ticket.name}
+              amounts={amounts}
+              payments={payments}
+            />
           ) : null}
           <button type="submit" className="btn btn-primary register-submit" disabled={sending || done !== null} aria-disabled={locked || undefined}>
             <span className="btn-label">
@@ -616,7 +621,10 @@ export function RegistrationForm({
               ) : ticket && !paid ? (
                 <Editable k="event_detail.registration.submit_free_label" value={content.submit_free_label} />
               ) : (
-                <Editable k="event_detail.registration.submit_label" value={content.submit_label} />
+                <>
+                  <Editable k="event_detail.registration.submit_label" value={content.submit_label} />
+                  {amounts ? <ButtonAmount total={amounts.total} /> : null}
+                </>
               )}
             </span>
             <span className="btn-arrow" aria-hidden="true">

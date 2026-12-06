@@ -31,3 +31,17 @@ export const isPaymentReference = (value: unknown): value is string =>
  */
 export const showsFeeHint = (payerFees: { enabled: boolean }, tariff: { price: number; transaction_fee: number }) =>
   payerFees.enabled && tariff.price > 0 && tariff.transaction_fee > 0;
+
+/** Amounts of an online payment (C97): the price of what is paid, the transaction fee, the total. */
+export type PaymentAmounts = { base: number; fee: number; total: number };
+
+/**
+ * The amounts the API gives for a payment (`transaction_fee` and `total` of a tariff, a due, a
+ * payment): shown as they are, never computed. An API from before C97 sends neither: no fee, the
+ * price is the total.
+ */
+export const paymentAmounts = (base: number, fee: number | null | undefined, total: number | null | undefined): PaymentAmounts => ({
+  base,
+  fee: fee ?? 0,
+  total: total ?? base,
+});
