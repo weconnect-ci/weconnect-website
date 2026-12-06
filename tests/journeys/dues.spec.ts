@@ -51,10 +51,17 @@ const fakeLookup = {
   },
 };
 
-/** The page, once hydrated: before that, a click would submit the form natively. */
+/**
+ * The page, once hydrated: before that, a click would submit the form natively. On the dev server,
+ * « networkidle » comes up to a few hundred ms before hydration: wait for React on the form too.
+ */
 async function open(page: Page, path: string) {
   await page.goto(`${base}${path}`);
   await page.waitForLoadState("networkidle");
+  await page.waitForFunction(() => {
+    const form = document.querySelector("form.register-form");
+    return form !== null && Object.keys(form).some((key) => key.startsWith("__react"));
+  });
 }
 
 async function lookup(page: Page, memberCode: string, memberPhone: string) {
