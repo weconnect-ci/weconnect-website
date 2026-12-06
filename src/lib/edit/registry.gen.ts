@@ -5,7 +5,7 @@
 export const REGISTRY_SCHEMA = 1;
 
 /** Fingerprint of the registry, sent by the site in the `ready` message of edit mode (§6.7, §8.4). */
-export const REGISTRY_HASH = "sha256:50489036b6ae00ed89c6124cb4fff4b5f6b65abf3b10896c496b0d52ea4c5171";
+export const REGISTRY_HASH = "sha256:67832872df9c8c01b3335b8cf49fee76c2600c9ff7ad7983abdb3ff9b9f7eb4b";
 
 export const ICON_NAMES = [
   "shield",
@@ -567,6 +567,9 @@ export type EditKey =
   | "layout.ui.lightbox_next"
   | "layout.ui.price_free"
   | "layout.ui.price_from"
+  | "layout.payments.fee_label"
+  | "layout.payments.fee_hint"
+  | "layout.payments.total_label"
   | "layout.errors.validation_failed"
   | "layout.errors.too_many_requests"
   | "layout.errors.payment_provider_unavailable"
@@ -578,6 +581,7 @@ export type EditKey =
   | "layout.errors.ineligible"
   | "layout.errors.retry_not_allowed"
   | "layout.errors.due_not_payable"
+  | "layout.errors.amount_above_limit"
   | "layout.errors.network_error"
   | "not_found.__order"
   | "not_found.hero.kicker"
@@ -719,6 +723,9 @@ export type EditKey =
   | "settings.notifications.application_emails"
   | "settings.notifications.event_submitted_emails"
   | "settings.notifications.payment_emails"
+  | "settings.payments.payer_fees_enabled"
+  | "settings.payments.payer_fees_rate"
+  | "settings.payments.refund_shares"
   | "settings.registrations.hold_minutes"
   | "settings.seo.default_title"
   | "settings.seo.title_template"
@@ -1223,6 +1230,12 @@ export const PAGE_SECTIONS: Record<
     {
       "key": "ui",
       "component": "Interface",
+      "position": null,
+      "hideable": false
+    },
+    {
+      "key": "payments",
+      "component": "PaymentAmounts",
       "position": null,
       "hideable": false
     },
@@ -2913,6 +2926,10 @@ export const FIELD_META: Record<string, FieldMeta> = {
     "type": "text",
     "max": 200
   },
+  "layout.errors.amount_above_limit": {
+    "type": "text",
+    "max": 200
+  },
   "layout.errors.due_not_payable": {
     "type": "text",
     "max": 200
@@ -3043,6 +3060,18 @@ export const FIELD_META: Record<string, FieldMeta> = {
   "layout.header.nav_label": {
     "type": "text",
     "max": 60
+  },
+  "layout.payments.fee_hint": {
+    "type": "text",
+    "max": 60
+  },
+  "layout.payments.fee_label": {
+    "type": "text",
+    "max": 60
+  },
+  "layout.payments.total_label": {
+    "type": "text",
+    "max": 40
   },
   "layout.ui.achievement_card_cta": {
     "type": "text",
@@ -3412,6 +3441,17 @@ export const FIELD_META: Record<string, FieldMeta> = {
   "settings.notifications.payment_emails": {
     "type": "list",
     "max": 10
+  },
+  "settings.payments.payer_fees_enabled": {
+    "type": "boolean"
+  },
+  "settings.payments.payer_fees_rate": {
+    "type": "text",
+    "max": 4
+  },
+  "settings.payments.refund_shares": {
+    "type": "list",
+    "max": 6
   },
   "settings.registrations.hold_minutes": {
     "type": "select"

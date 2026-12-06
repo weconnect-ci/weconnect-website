@@ -122,7 +122,8 @@ export interface paths {
          * Retrouve les cotisations d'un membre
          * @description Le membre se désigne par son code (WCM-…) et le téléphone de sa fiche. Réponse : son prénom
          *     et ses échéances non payées ou partielles des appels ouverts (`no-store`), avec le reste dû
-         *     que le site affiche avant le paiement. Erreurs : 404 `member_not_found`, identique que le
+         *     que le site affiche avant le paiement, ses frais de transaction et le total à payer en ligne
+         *     (`amount`, `transaction_fee`, `total`). Erreurs : 404 `member_not_found`, identique que le
          *     code ou le téléphone soit faux ; 422 `validation_failed` ; 429 `too_many_requests` (5 par
          *     minute et 20 par heure par IP, 10 par heure par code membre).
          */
@@ -145,10 +146,12 @@ export interface paths {
         /**
          * Paie en ligne le reste dû d'une échéance
          * @description **Aucun montant n'est envoyé** : le serveur facture exactement le reste dû de l'échéance
-         *     (Q15) ; un champ `amount` est ignoré. 201 `{ payment: { reference, amount, redirect_url,
-         *     confirmation } }`. Erreurs : 404 `member_not_found` (code ou téléphone faux) ; 409
+         *     (Q15), plus les frais de transaction à la charge du payeur (C97) ; un champ `amount` est
+         *     ignoré. 201 `{ payment: { reference, amount, redirect_url, confirmation, base_amount,
+         *     transaction_fee, total } }`. Erreurs : 404 `member_not_found` (code ou téléphone faux) ; 409
          *     `due_not_payable` (échéance d'un autre membre, payée, exonérée, appel clos, ou reste dû
-         *     inférieur au minimum d'un paiement en ligne) ; 422 `validation_failed` ; 429
+         *     inférieur au minimum d'un paiement en ligne), 409 `amount_above_limit` (total au-delà du
+         *     plafond Mobile Money, 2 000 000 F) ; 422 `validation_failed` ; 429
          *     `too_many_requests` (5 par minute et 20 par heure par IP, 10 par heure par code membre) ;
          *     502 `payment_provider_unavailable` (Jèko n'a pas créé la demande : réessayer) ; 503
          *     `payments_disabled`.
@@ -231,9 +234,11 @@ export interface paths {
         put?: never;
         /**
          * Inscrit une personne à un événement (multipart/form-data)
-         * @description 201 : tarif payant, `pending_payment` avec la demande de paiement ; tarif gratuit,
-         *     `confirmed` avec l'URL du billet. Erreurs : 404 `not_found` ; 409 `registration_closed`,
-         *     `sold_out`, `ticket_unavailable`, `already_registered`, `ineligible` ; 422
+         * @description 201 : tarif payant, `pending_payment` avec la demande de paiement (prix `base_amount`, frais
+         *     de transaction `transaction_fee`, `total` à payer) ; tarif gratuit, `confirmed` avec l'URL du
+         *     billet. Erreurs : 404 `not_found` ; 409 `registration_closed`, `sold_out`,
+         *     `ticket_unavailable`, `already_registered`, `ineligible`, `amount_above_limit` (total au-delà
+         *     du plafond Mobile Money, 2 000 000 F) ; 422
          *     `validation_failed` (erreurs par champ, au tutoiement ; photo illisible ou refusée sur
          *     « photo ») ; 429 `too_many_requests` ; 503 `payments_disabled` ou
          *     `payment_provider_unavailable` si le paiement en ligne est coupé.
@@ -397,12 +402,14 @@ export interface paths {
         /**
          * Nouvelle tentative de paiement (« Réessayer »)
          * @description Une nouvelle référence, pour le même objet payé, avec le moyen de paiement choisi. 201
-         *     `{ reference, redirect_url, confirmation }`. Une inscription libérée (expirée, abandonnée,
+         *     `{ reference, redirect_url, confirmation, base_amount, transaction_fee, total }` : les frais
+         *     de transaction suivent le réglage en vigueur. Une inscription libérée (expirée, abandonnée,
          *     remplacée) est réactivée pour la durée de réservation s'il reste une place. Erreurs : 404
          *     `payment_not_found`, 409 `sold_out` (plus de place ou quota du tarif atteint), 409
          *     `already_registered` (le même e-mail a une inscription confirmée), 409 `retry_not_allowed`
          *     (déjà payé, inscription confirmée ou close, autre tentative en cours, fenêtre fermée,
-         *     échéance soldée), 502 `payment_provider_unavailable` (Jèko n'a pas créé la demande), 503
+         *     échéance soldée), 409 `amount_above_limit` (total au-delà du plafond Mobile Money), 502
+         *     `payment_provider_unavailable` (Jèko n'a pas créé la demande), 503
          *     `payments_disabled`, 429 (5 par 10 minutes et par référence).
          */
         post: operations["v1.payments.retry"];
@@ -586,7 +593,7 @@ export interface components {
          */
         ApiError: {
             /** @enum {string} */
-            code: "unauthenticated" | "preview_expired" | "invalid_signature" | "forbidden" | "not_found" | "member_not_found" | "payment_not_found" | "method_not_allowed" | "registration_closed" | "sold_out" | "ticket_unavailable" | "already_registered" | "ineligible" | "retry_not_allowed" | "due_not_payable" | "conflict" | "payload_too_large" | "validation_failed" | "unknown_zone" | "too_many_requests" | "server_error" | "payment_provider_unavailable" | "payments_disabled";
+            code: "unauthenticated" | "preview_expired" | "invalid_signature" | "forbidden" | "not_found" | "member_not_found" | "payment_not_found" | "method_not_allowed" | "registration_closed" | "sold_out" | "ticket_unavailable" | "already_registered" | "ineligible" | "retry_not_allowed" | "due_not_payable" | "amount_above_limit" | "conflict" | "payload_too_large" | "validation_failed" | "unknown_zone" | "too_many_requests" | "server_error" | "payment_provider_unavailable" | "payments_disabled";
             /** @description Présent seulement pour une erreur 422 : messages par champ. */
             errors?: {
                 [key: string]: string[];
@@ -618,6 +625,8 @@ export interface components {
                 remaining: number | null;
                 sales_end_at: string | null;
                 sales_start_at: string | null;
+                total: number;
+                transaction_fee: number;
             }[];
         };
         /** BoardResource */
@@ -646,10 +655,13 @@ export interface components {
         DuePaymentResource: {
             payment: {
                 amount: number;
+                base_amount: number;
                 /** @enum {string} */
                 confirmation: "redirect" | "ussd";
                 redirect_url: string | null;
                 reference: string;
+                total: number;
+                transaction_fee: number;
             };
         };
         /** DuesLookupResource */
@@ -657,6 +669,7 @@ export interface components {
             /** @constant */
             currency: "XOF";
             dues: {
+                amount: number;
                 amount_due: number;
                 amount_paid: number;
                 campaign: {
@@ -668,6 +681,8 @@ export interface components {
                 remaining: number;
                 /** @enum {string} */
                 status: "unpaid" | "partial";
+                total: number;
+                transaction_fee: number;
             }[];
             member: {
                 first_name: string;
@@ -739,6 +754,8 @@ export interface components {
                 price: number;
                 sales_end_at: string | null;
                 sales_start_at: string | null;
+                total: number;
+                transaction_fee: number;
             }[];
             title: string;
             venue_address: string | null;
@@ -921,10 +938,13 @@ export interface components {
         };
         /** PaymentAttemptResource */
         PaymentAttemptResource: {
+            base_amount: number;
             /** @enum {string} */
             confirmation: "redirect" | "ussd";
             redirect_url: string | null;
             reference: string;
+            total: number;
+            transaction_fee: number;
         };
         /**
          * PaymentMethod
@@ -935,6 +955,7 @@ export interface components {
         /** PaymentStatusResource */
         PaymentStatusResource: {
             amount: number;
+            base_amount: number;
             /** @constant */
             currency: "XOF";
             documents: {
@@ -956,6 +977,8 @@ export interface components {
             retry_allowed: boolean;
             /** @enum {string} */
             status: "pending" | "success" | "failed" | "cancelled";
+            total: number;
+            transaction_fee: number;
         };
         /** PreviewSessionResource */
         PreviewSessionResource: {
@@ -972,12 +995,15 @@ export interface components {
         RegistrationCreatedResource: {
             expires_at: string | null;
             payment: {
+                base_amount: number;
                 /** @enum {string} */
                 confirmation: "redirect" | "ussd";
                 /** @enum {string|null} */
                 error: "payment_provider_unavailable" | null;
                 redirect_url: string | null;
                 reference: string;
+                total: number;
+                transaction_fee: number;
             } | null;
             reference: string;
             /** @enum {string} */
@@ -1019,12 +1045,18 @@ export interface components {
                 header: {
                     [key: string]: unknown;
                 };
+                payments: {
+                    [key: string]: string;
+                };
                 ui: {
                     [key: string]: string;
                 };
             };
             legal: {
                 [key: string]: string | null;
+            };
+            payer_fees: {
+                enabled: boolean;
             };
             seo: {
                 [key: string]: unknown;

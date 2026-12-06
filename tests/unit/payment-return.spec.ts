@@ -14,7 +14,10 @@ const NOW = Date.parse("2026-12-04T10:00:00Z");
 const status = (overrides: Partial<PaymentStatus> = {}): PaymentStatus => ({
   reference: "WCP-ABCDEFGH23",
   status: "failed",
-  amount: 5000,
+  amount: 5077,
+  base_amount: 5000,
+  transaction_fee: 77,
+  total: 5077,
   currency: "XOF",
   payment_method: "wave",
   payable: { type: "registration", label: "Afterwork des alumni" },
@@ -37,6 +40,7 @@ const errors = {
   ineligible: "Ce billet est réservé.",
   retry_not_allowed: "Ce paiement ne peut plus être relancé.",
   due_not_payable: "Cette échéance n’est pas payable.",
+  amount_above_limit: "Ce montant dépasse le plafond d’un paiement Mobile Money.",
   network_error: "La connexion a échoué. Vérifie ton réseau, puis réessaie.",
 } satisfies LayoutErrors;
 
