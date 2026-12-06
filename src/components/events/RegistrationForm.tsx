@@ -11,10 +11,19 @@ import { Icon } from "@/components/ui/Icon";
 import { browserRequest, type BrowserResult } from "@/lib/api/browser";
 import type { components } from "@/lib/api/schema";
 import { fillTemplate, formatDate, formatFcfa } from "@/lib/format";
-import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/payments";
+import { PAYMENT_METHODS, showsFeeHint, type PaymentMethod } from "@/lib/payments";
 import { PayMark } from "@/components/payments/PayMark";
 import type { EditKey } from "@/lib/edit/registry.gen";
-import type { Cohort, LayoutErrors, LayoutUi, LegalSettings, PageSections, Specialty } from "@/lib/types";
+import type {
+  Cohort,
+  LayoutErrors,
+  LayoutPayments,
+  LayoutUi,
+  LegalSettings,
+  PageSections,
+  PayerFeesSettings,
+  Specialty,
+} from "@/lib/types";
 
 type Availability = components["schemas"]["AvailabilityResource"];
 type Ticket = Availability["ticket_types"][number];
@@ -113,6 +122,8 @@ export function RegistrationForm({
   labels,
   ui,
   errors,
+  payerFees,
+  payments,
   legal,
   specialties,
   cohorts,
@@ -126,6 +137,10 @@ export function RegistrationForm({
   labels: Labels;
   ui: Ui;
   errors: LayoutErrors;
+  /** `payer_fees` of `GET /site` (C97). */
+  payerFees: PayerFeesSettings;
+  /** `layout.payments`: fee and total labels of the payment step (C97). */
+  payments: LayoutPayments;
   legal: LegalSettings;
   specialties: Specialty[];
   cohorts: Cohort[];
@@ -398,7 +413,12 @@ export function RegistrationForm({
                       <span className="ticket-option-note is-few">{few}</span>
                     ) : null}
                   </span>
-                  <span className={`ticket-option-price${t.price === 0 ? " is-free" : ""}`}>{ticketPrice(t.price, ui)}</span>
+                  <span className={`ticket-option-price${t.price === 0 ? " is-free" : ""}`}>
+                    {ticketPrice(t.price, ui)}
+                    {showsFeeHint(payerFees, t) ? (
+                      <Editable as="small" className="ticket-option-fee" k="layout.payments.fee_hint" value={payments.fee_hint} />
+                    ) : null}
+                  </span>
                   <span className="ticket-option-check" aria-hidden="true">
                     <Icon name="check" className="icon-sm" strokeWidth={3} />
                   </span>
