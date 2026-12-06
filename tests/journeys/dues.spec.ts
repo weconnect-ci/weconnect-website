@@ -1,11 +1,13 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 /**
- * Dues journeys with the fake Jèko driver (ARCHITECTURE §13 step 11, contract backend F10 §7):
- * - a member finds their dues, pays the rest through Jèko's (fake) page, gets the receipt, then
- *   finds the payment again on `/cotisation/verifier`;
+ * Dues journeys with the fake Jèko driver (ARCHITECTURE §13 step 11, contract backend F10 §7,
+ * F15 for C97):
+ * - a member finds their dues, sees the recap « appel · frais de transaction · total » and the
+ *   total in the button, pays through Jèko's (fake) page, gets the receipt with the same total,
+ *   then finds the payment again on `/cotisation/verifier`;
  * - the errors of `/cotisation`: empty fields, unknown member (404), network, too many tries (429),
- *   a due that can no longer be paid (409).
+ *   a due that can no longer be paid (409), a total over the Mobile Money ceiling (409).
  *
  * Variables (all required, otherwise skipped):
  * - WC_JOURNEY_BASE_URL: the front, « http://localhost:3001 »;
@@ -39,6 +41,9 @@ const fakeLookup = {
         amount_due: 20_000,
         amount_paid: 5_000,
         remaining: 15_000,
+        amount: 15_000,
+        transaction_fee: 229,
+        total: 15_229,
         status: "partial",
         payable_online: true,
       },
@@ -73,6 +78,13 @@ test("dues paid: Jèko (fake), the receipt, then the payment found again by its 
 
   await methods.locator(".pay-method", { hasText: "Wave" }).click();
   await found.locator(".check-field.is-consent").click();
+
+  // C97: the total of the recap (the rest of the due, plus the transaction fee) is in the button.
+  const summary = found.locator(".pay-summary");
+  await expect(summary).toBeVisible();
+  const withFee = (await summary.locator(".pay-summary-line").count()) > 0;
+  const total = (await summary.locator(withFee ? ".pay-summary-line.is-total dd" : ".pay-summary-amount").innerText()).trim();
+  await expect(found.locator(".register-submit")).toContainText(total);
   await found.locator(".register-submit").click();
 
   await page.waitForURL(/\/jeko-fake\//, { timeout: 30_000 });
@@ -81,6 +93,7 @@ test("dues paid: Jèko (fake), the receipt, then the payment found again by its 
   await page.waitForURL(/\/paiement\/retour\?ref=WCP-/, { timeout: 30_000 });
   const reference = new URL(page.url()).searchParams.get("ref")!;
   await expect(page.locator(".pay-return.is-success")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".pay-return-facts .is-amount")).toHaveText(total);
   // A due has no ticket: the receipt is the only document.
   const receipt = page.locator(".pay-return-actions a");
   await expect(receipt).toHaveCount(1);
@@ -155,4 +168,47 @@ test("a due paid or closed meanwhile (409): told, and the dues read again", asyn
   await expect(found.locator(".form-error")).toBeVisible();
   await expect.poll(() => lookups).toBe(2);
   await expect(page).toHaveURL(/\/cotisation$/);
+});
+
+test("recap of the payment step: the API's amounts, the total in the button (C97)", async ({ page }) => {
+  await page.route("**/dues/lookup", (route) => json(route, 200, fakeLookup));
+  await lookup(page, "WCM-AAAAAA", "+2250700000000");
+  const found = page.locator(".dues-found");
+  const lines = found.locator(".pay-summary-line");
+  await expect(lines).toHaveCount(3);
+  await expect(lines.nth(0)).toContainText("Cotisation de parcours");
+  await expect(lines.nth(0).locator("dd")).toHaveText(/^15\s000\sF\sCFA$/);
+  await expect(lines.nth(1).locator("dd")).toHaveText(/^229\sF\sCFA$/);
+  await expect(lines.nth(2).locator("dd")).toHaveText(/^15\s229\sF\sCFA$/);
+  await expect(found.locator(".register-submit")).toContainText(/15\s229\sF\sCFA/);
+});
+
+test("a total over the Mobile Money ceiling (409 amount_above_limit): its own message, the due no longer payable online", async ({ page }) => {
+  let code = "due_not_payable";
+  let lookups = 0;
+  await page.route("**/dues/lookup", (route) => {
+    lookups += 1;
+    // Read again after the second refusal: over the ceiling, the due is no longer payable online.
+    const payable = lookups < 3;
+    return json(route, 200, { data: { ...fakeLookup.data, dues: fakeLookup.data.dues.map((d) => ({ ...d, payable_online: payable })) } });
+  });
+  await page.route("**/dues/pay", (route) => json(route, 409, { message: "API", code }));
+  await lookup(page, "WCM-AAAAAA", "+2250700000000");
+  const found = page.locator(".dues-found");
+  await found.locator(".pay-method", { hasText: "Wave" }).click();
+  await found.locator(".check-field.is-consent").click();
+
+  await found.locator(".register-submit").click();
+  const error = found.locator(".form-error");
+  await expect(error).toBeVisible();
+  const notPayable = (await error.innerText()).trim();
+  await expect.poll(() => lookups).toBe(2);
+
+  code = "amount_above_limit";
+  await found.locator(".register-submit").click();
+  await expect(error).not.toHaveText(notPayable);
+  await expect.poll(() => lookups).toBe(3);
+  await expect(found.locator(".pay-methods")).toHaveCount(0);
+  await expect(found.locator(".dues-card-note")).toBeVisible();
+  await expect(error).toBeVisible();
 });
