@@ -10,9 +10,9 @@ import { browserRequest } from "@/lib/api/browser";
 import type { components } from "@/lib/api/schema";
 import { fillTemplate, formatFcfa } from "@/lib/format";
 import { retryClosedBy, retryError, retryOffered, viewOf, type PaymentStatus, type PaymentView } from "@/lib/payment-return";
-import { PAYMENT_METHODS, paymentMethod, type PaymentMethod } from "@/lib/payments";
+import { PAYMENT_METHODS, paymentAmounts, paymentMethod, type PaymentMethod } from "@/lib/payments";
 import { PayMark } from "@/components/payments/PayMark";
-import type { LayoutErrors, PageSections } from "@/lib/types";
+import type { LayoutErrors, LayoutPayments, PageSections } from "@/lib/types";
 
 type Status = PaymentStatus;
 type Attempt = components["schemas"]["PaymentAttemptResource"];
@@ -35,6 +35,9 @@ const ABANDON_EVERY_MS = 10_000;
  * Back from Jèko with `issue=error`, the attempt is released at once (`abandon`, C94): the place
  * and the e-mail are free again, without waiting for the end of the reservation, and the page
  * says « Paiement non abouti » (`abandoned_*`) with « Réessayer ».
+ *
+ * The amount is the total the payer pays (C97); with transaction fees, the detail follows it
+ * (« 3 000 F CFA + Frais de transaction 46 F CFA »), from the API.
  */
 export function PaymentReturn({
   apiUrl,
@@ -43,6 +46,7 @@ export function PaymentReturn({
   abandon,
   content,
   errors,
+  payments,
 }: {
   /** WC_PUBLIC_API_URL, read at runtime by the page. */
   apiUrl: string;
@@ -54,6 +58,8 @@ export function PaymentReturn({
   abandon: boolean;
   content: Content;
   errors: LayoutErrors;
+  /** `layout.payments`: label of the transaction fee in the detail of the amount (C97). */
+  payments: Pick<LayoutPayments, "fee_label">;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState<Status | null>(null);
@@ -260,6 +266,8 @@ export function PaymentReturn({
 
   const waiting = view === "pending" || view === "loading";
   const canRetry = status !== null && retryOffered(status, view);
+  // The total paid, then its detail when the payer paid transaction fees (C97).
+  const amounts = status ? paymentAmounts(status.base_amount ?? status.amount, status.transaction_fee, status.total ?? status.amount) : null;
 
   return (
     <div className={`pay-return is-${view}${ussd ? " is-ussd" : ""}`}>
@@ -290,7 +298,15 @@ export function PaymentReturn({
           </div>
           <div>
             <dt>{content.amount_label}</dt>
-            <dd className="is-amount">{formatFcfa(status.amount)}</dd>
+            <dd className="is-amount">{formatFcfa(amounts?.total ?? status.amount)}</dd>
+            {amounts && amounts.fee > 0 ? (
+              <dd className="is-split">
+                <span>{formatFcfa(amounts.base)}</span>{" "}
+                <span>
+                  + <Editable k="layout.payments.fee_label" value={payments.fee_label} /> {formatFcfa(amounts.fee)}
+                </span>
+              </dd>
+            ) : null}
           </div>
           <div>
             <dt>{content.reference_label}</dt>

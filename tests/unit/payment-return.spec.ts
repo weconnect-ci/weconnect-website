@@ -6,7 +6,8 @@ import type { LayoutErrors } from "@/lib/types";
 /**
  * `/paiement/retour` after C94: an attempt released by `abandon` (Jèko's `issue=error`) is
  * « Paiement non abouti » with « Réessayer », « Réessayer » stays on « Réservation expirée », and
- * each 409 of `retry` has its own message, read from the registry (`layout.errors`).
+ * each 409 of `retry` has its own message, read from the registry (`layout.errors`), including
+ * `amount_above_limit` (C97).
  */
 
 const NOW = Date.parse("2026-12-04T10:00:00Z");
@@ -84,6 +85,11 @@ test("each 409 of retry has its own message from the registry, and closes the fo
   expect(retryError(conflict("registration_closed"), errors)).toBe(errors.registration_closed);
   expect(retryError(conflict("ineligible"), errors)).toBe(errors.retry_not_allowed);
   for (const code of ["sold_out", "already_registered", "retry_not_allowed"] as const) expect(retryClosedBy(conflict(code))).toBe(true);
+});
+
+test("a total over the Mobile Money ceiling has its own message and closes the retry (C97)", () => {
+  expect(retryError(conflict("amount_above_limit"), errors)).toBe(errors.amount_above_limit);
+  expect(retryClosedBy(conflict("amount_above_limit"))).toBe(true);
 });
 
 test("network, 429, 502 and 503 keep the form open with their message", () => {

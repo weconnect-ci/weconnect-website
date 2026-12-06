@@ -8,9 +8,10 @@ import { useEditScope } from "@/components/edit/EditContext";
 import { PayMark } from "@/components/payments/PayMark";
 import { ButtonAmount, PaymentSummary } from "@/components/payments/PaymentSummary";
 import { Icon } from "@/components/ui/Icon";
-import { browserRequest, type BrowserResult } from "@/lib/api/browser";
+import { browserRequest } from "@/lib/api/browser";
 import type { components } from "@/lib/api/schema";
-import { fillTemplate, formatDate, formatFcfa } from "@/lib/format";
+import { duesError } from "@/lib/dues";
+import { formatDate, formatFcfa } from "@/lib/format";
 import { PAYMENT_METHODS, paymentAmounts, type PaymentMethod } from "@/lib/payments";
 import type { LayoutErrors, LayoutPayments, LayoutUi, LegalSettings, PageSections } from "@/lib/types";
 
@@ -18,7 +19,6 @@ type Lookup = components["schemas"]["DuesLookupResource"];
 type Due = Lookup["dues"][number];
 type Paid = components["schemas"]["DuePaymentResource"];
 type Content = PageSections["dues"];
-type Failure = Extract<BrowserResult<unknown>, { ok: false }>;
 type Field = "member_code" | "phone" | "payment_method" | "consent";
 type FieldErrors = Partial<Record<Field, string>>;
 
@@ -39,35 +39,15 @@ function consentText(template: string, label: string, legal: LegalSettings): Rea
   );
 }
 
-/** Message of a refused call (§21 rule 11): one per status, in the brand tone. */
-function failureText(result: Failure, errors: LayoutErrors, notFound: string): string {
-  switch (result.status) {
-    case 0:
-      return errors.network_error;
-    case 404:
-      return notFound;
-    case 409:
-      return errors.due_not_payable;
-    case 422:
-      return errors.validation_failed;
-    case 429:
-      return fillTemplate(errors.too_many_requests, { seconds: result.retryAfter ?? 60 });
-    case 502:
-      return errors.payment_provider_unavailable;
-    case 503:
-      return errors.payments_disabled;
-    default:
-      return result.error?.message ?? errors.network_error;
-  }
-}
-
 /**
  * `/cotisation` (ARCHITECTURE §13 step 11, contract backend F10 §7): the member gives their code
  * and phone (`POST /dues/lookup`), sees each open due with what is left to pay, read-only — **no
- * amount field** (C74, Q15): the server charges exactly the rest — then picks a method and pays
- * (`POST /dues/pay`): Jèko's page, or `/paiement/retour` for MTN and Moov (USSD). A due that cannot
- * be paid online (`payable_online: false`) says so and offers no payment. Errors 404, 409, 422,
- * 429, 502, 503 and network land above the button, in the brand tone.
+ * amount field** (C74, Q15): the server charges exactly the rest, plus the transaction fee it
+ * gives (C97) — then picks a method and pays (`POST /dues/pay`): Jèko's page, or
+ * `/paiement/retour` for MTN and Moov (USSD). A due that cannot be paid online
+ * (`payable_online: false`, also over the Mobile Money ceiling) says so and offers no payment.
+ * Errors 404, 409, 422, 429, 502, 503 and network land above the button, in the brand tone. The
+ * payment step recaps the rest of the due, the transaction fee and the total (C97).
  */
 export function DuesForm({
   apiUrl,
@@ -167,7 +147,7 @@ export function DuesForm({
         }
         setFieldErrors(server);
       }
-      setFormError(failureText(result, errors, lookup.not_found_text));
+      setFormError(duesError(result, errors, lookup.not_found_text));
     }
   };
 
@@ -192,7 +172,7 @@ export function DuesForm({
     });
     if (!result.ok) {
       setSending(false);
-      setFormError(failureText(result, errors, lookup.not_found_text));
+      setFormError(duesError(result, errors, lookup.not_found_text));
       if (result.status === 404) {
         setFound(null);
         setCredentials(null);
