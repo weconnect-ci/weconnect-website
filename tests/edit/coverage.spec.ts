@@ -151,7 +151,7 @@ test("couverture des éléments communs (layout et réglages), menu mobile compr
   open.forEach((key) => layoutKeys.add(key));
 
   const expected = Object.keys(FIELD_META).filter(
-    (key) => /^layout\.(header|footer|ui)\.[a-z_]+$/.test(key) || /^settings\.(contact\.(phone_display|email|city)|identity\.tagline)$/.test(key),
+    (key) => /^layout\.(header|footer|ui|payments)\.[a-z_]+$/.test(key) || /^settings\.(contact\.(phone_display|email|city)|identity\.tagline)$/.test(key),
   );
   const missing = expected.filter((key) => !layoutKeys.has(key) && !(key in layoutExemptions));
   expect(missing, "clés communes manquantes").toEqual([]);

@@ -125,7 +125,7 @@ export default async function EventPage({ params }: Props) {
         aside={
           cancelled ? null : (
             <>
-              <TicketList tickets={event.ticket_types} labels={labels} ui={ui} />
+              <TicketList tickets={event.ticket_types} labels={labels} ui={ui} payerFees={site.payer_fees} payments={site.layout.payments} />
               {upcoming && event.starts_at ? <Countdown startsAt={event.starts_at} labels={countdownLabels(ui)} /> : null}
             </>
           )
@@ -141,6 +141,8 @@ export default async function EventPage({ params }: Props) {
           labels={labels}
           ui={ui}
           errors={site.layout.errors}
+          payerFees={site.payer_fees}
+          payments={site.layout.payments}
           legal={site.legal}
           specialties={template.collections.specialties ?? []}
           cohorts={template.collections.cohorts ?? []}

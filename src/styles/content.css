@@ -616,6 +616,21 @@
   color: var(--wc-ink);
 }
 
+/* Price, then « + frais de transaction » under it when the payer pays the fees (C97). */
+.event-ticket-price {
+  display: grid;
+  justify-items: end;
+  gap: 0.1rem;
+  text-align: right;
+}
+
+.event-ticket-fee {
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--wc-muted);
+}
+
 .event-ticket-head strong {
   font-family: var(--font-display);
   font-size: 1.15rem;
@@ -1142,15 +1157,30 @@
 }
 
 .ticket-option-price {
+  display: grid;
+  justify-items: end;
+  gap: 0.1rem;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 1.1rem;
   color: var(--wc-blue);
+  text-align: right;
   white-space: nowrap;
 }
 
 .ticket-option-price.is-free {
   color: #13753f;
+}
+
+/* « + frais de transaction » under a paid price (C97). */
+.ticket-option-fee {
+  max-width: 9.5rem;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--wc-muted);
+  white-space: normal;
 }
 
 .ticket-option-check {
@@ -1345,12 +1375,21 @@
   border-top: 1px solid var(--wc-mist);
 }
 
-.register-total {
+/*
+ * Payment step (C97): the amount under its caption, or, with transaction fees, a recap
+ * « tarif · frais de transaction · total » across the foot, the pay button under it.
+ */
+.pay-summary {
   display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.pay-summary p {
   margin: 0;
 }
 
-.register-total span {
+.pay-summary-caption {
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -1358,15 +1397,84 @@
   color: var(--wc-muted);
 }
 
-.register-total strong {
+.pay-summary-amount {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--wc-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-summary.has-fee {
+  flex: 1 1 100%;
+  gap: 0.6rem;
+  padding: 1.1rem 1.25rem 1.2rem;
+  border-radius: 1.1rem;
+  background: var(--wc-fog);
+  border: 1px solid var(--wc-mist);
+}
+
+.pay-summary-lines {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.pay-summary-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.pay-summary-line dt {
+  min-width: 0;
+  font-size: 0.95rem;
+  color: var(--wc-muted);
+  overflow-wrap: anywhere;
+}
+
+.pay-summary-line dd {
+  margin: 0;
+  font-weight: 700;
+  color: var(--wc-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pay-summary-line.is-total {
+  margin-top: 0.2rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--wc-line);
+}
+
+.pay-summary-line.is-total dt {
+  font-weight: 700;
+  color: var(--wc-ink);
+}
+
+.pay-summary-line.is-total dd {
   font-family: var(--font-display);
   font-size: 1.6rem;
   letter-spacing: -0.02em;
-  color: var(--wc-ink);
+  line-height: 1.1;
 }
 
 .register-submit {
   margin-left: auto;
+}
+
+/* The total in the pay button, never split (C97). */
+.btn-amount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.register-submit .btn-label {
+  padding-block: 0.45rem;
+  line-height: 1.25;
+  text-align: center;
 }
 
 .register-form .form-error {
@@ -1452,6 +1560,15 @@ p.register-state {
     width: 100%;
     margin-left: 0;
     justify-content: center;
+  }
+
+  /* Phone: « Réserver et payer » then the total on its own line. */
+  .register-submit .btn-sep {
+    display: none;
+  }
+
+  .register-submit .btn-amount {
+    display: block;
   }
 
   .ticket-option {

@@ -2,8 +2,12 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Registration journeys with the fake Jèko driver (contract backend F9 §5, F8 §7.1, F14 for C94):
- * - a paid registration, through Jèko's (fake) page, to the confirmed payment and its ticket;
+ * Registration journeys with the fake Jèko driver (contract backend F9 §5, F8 §7.1, F14 for C94,
+ * F15 for C97):
+ * - a paid registration: the tariff with « + frais de transaction », the recap of the payment step
+ *   and its total in the button, Jèko's (fake) page, then the same total on the confirmed payment
+ *   and its ticket;
+ * - a total over the Mobile Money ceiling (409 `amount_above_limit`): its own message;
  * - a payment refused on Jèko's page: the attempt is released at once (`abandon`), the same
  *   e-mail registers again and pays (C94);
  * - a free registration, confirmed on the event page with its ticket;
@@ -45,7 +49,7 @@ async function fillIdentity(page: Page, address: string) {
   await form.locator(".check-field.is-consent").click();
 }
 
-test("paid registration: Jèko (fake), then the confirmed payment and its ticket", async ({ page }) => {
+test("paid registration: recap and total, Jèko (fake), then the confirmed payment and its ticket", async ({ page }) => {
   await page.goto(`${base}/evenements/${paidEvent}#inscription`);
   const form = page.locator("#inscription form");
   await expect(form).toBeVisible();
@@ -55,6 +59,19 @@ test("paid registration: Jèko (fake), then the confirmed payment and its ticket
   await paid.click();
   await fillIdentity(page, email("payant"));
   await form.locator(".pay-method", { hasText: "Wave" }).click();
+
+  // C97: the recap of the API's amounts; with transaction fees, « + frais de transaction » after
+  // the price, the tariff, the fee and the total; the total in the button either way.
+  const summary = form.locator(".pay-summary");
+  await expect(summary).toBeVisible();
+  const withFee = (await summary.locator(".pay-summary-line").count()) > 0;
+  if (withFee) {
+    await expect(summary.locator(".pay-summary-line")).toHaveCount(3);
+    await expect(paid.locator(".ticket-option-fee")).toHaveCount(1);
+  }
+  const total = (await summary.locator(withFee ? ".pay-summary-line.is-total dd" : ".pay-summary-amount").innerText()).trim();
+  expect(total).toMatch(/^\d[\d\s]*\sF\sCFA$/);
+  await expect(form.locator(".register-submit")).toContainText(total);
   await form.locator(".register-submit").click();
 
   await page.waitForURL(/\/jeko-fake\//, { timeout: 30_000 });
@@ -62,6 +79,9 @@ test("paid registration: Jèko (fake), then the confirmed payment and its ticket
 
   await page.waitForURL(/\/paiement\/retour\?ref=WCP-/, { timeout: 30_000 });
   await expect(page.locator(".pay-return.is-success")).toBeVisible({ timeout: 30_000 });
+  // The amount paid is the total of the recap, then its detail with the fee.
+  await expect(page.locator(".pay-return-facts .is-amount")).toHaveText(total);
+  await expect(page.locator(".pay-return-facts .is-split")).toHaveCount(withFee ? 1 : 0);
   const ticket = page.locator(".pay-return-actions a").first();
   await expect(ticket).toHaveAttribute("href", /.+/);
   const response = await page.request.get((await ticket.getAttribute("href"))!);
@@ -139,6 +159,35 @@ test("expired reservation of a full event: « Réessayer » says it is full (C94
   await retry.locator('button[type="submit"]').click();
   await expect(page.locator(".pay-retry-closed")).toBeVisible({ timeout: 30_000 });
   await expect(retry).toHaveCount(0);
+});
+
+test("a total over the Mobile Money ceiling (409 amount_above_limit): its own message, the form kept (C97)", async ({ page }) => {
+  let code = "registration_closed";
+  await page.route("**/events/*/registrations", (route) =>
+    route.fulfill({
+      status: 409,
+      headers: { "Access-Control-Allow-Origin": "*" },
+      contentType: "application/json",
+      body: JSON.stringify({ message: "API", code }),
+    }),
+  );
+  await page.goto(`${base}/evenements/${paidEvent}#inscription`);
+  const form = page.locator("#inscription form");
+  await expect(form).toBeVisible();
+  await form.locator(".ticket-option:not(.is-off)").filter({ hasNotText: "Gratuit" }).first().click();
+  await fillIdentity(page, email("plafond"));
+  await form.locator(".pay-method", { hasText: "Wave" }).click();
+
+  await form.locator(".register-submit").click();
+  const error = form.locator(".form-error");
+  await expect(error).toBeVisible();
+  const closed = (await error.innerText()).trim();
+
+  code = "amount_above_limit";
+  await form.locator(".register-submit").click();
+  await expect(error).not.toHaveText(closed);
+  await expect(error).not.toBeEmpty();
+  await expect(form.locator(".register-submit")).toBeEnabled();
 });
 
 test("errors land on their field, without a request", async ({ page }) => {

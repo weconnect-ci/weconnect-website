@@ -39,6 +39,7 @@ export default async function PaymentReturnPage({ searchParams }: Props) {
           abandon={abandon}
           content={sectionContent(page, "states")}
           errors={site.layout.errors}
+          payments={site.layout.payments}
         />
       </div>
     </section>

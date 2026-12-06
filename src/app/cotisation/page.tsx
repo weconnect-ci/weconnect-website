@@ -38,6 +38,7 @@ export default async function DuesPage() {
                     apiUrl={process.env.WC_PUBLIC_API_URL ?? ""}
                     content={{ lookup: content, dues }}
                     errors={site.layout.errors}
+                    payments={site.layout.payments}
                     privacyLabel={site.layout.ui.privacy_link_label}
                     legal={site.legal}
                   />

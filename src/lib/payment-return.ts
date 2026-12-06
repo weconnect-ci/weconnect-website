@@ -39,8 +39,18 @@ export function retryOffered(status: PaymentStatus, view: PaymentView): boolean 
   return status.retry_allowed || (status.registration !== null && view !== "failed");
 }
 
-/** 409 codes of `retry` that end the attempt (C94): the message stays, the form is not offered again. */
-const RETRY_CLOSED = new Set(["sold_out", "already_registered", "retry_not_allowed", "registration_closed", "ticket_unavailable"]);
+/**
+ * 409 codes of `retry` that end the attempt (C94): the message stays, the form is not offered
+ * again. `amount_above_limit` (C97): the total is over the Mobile Money ceiling whatever the method.
+ */
+const RETRY_CLOSED = new Set([
+  "sold_out",
+  "already_registered",
+  "retry_not_allowed",
+  "registration_closed",
+  "ticket_unavailable",
+  "amount_above_limit",
+]);
 
 export function retryClosedBy(result: Failure): boolean {
   return result.status === 409 && RETRY_CLOSED.has(result.error?.code ?? "retry_not_allowed");
@@ -62,6 +72,8 @@ export function retryError(result: Failure, errors: LayoutErrors): string {
           return errors.registration_closed;
         case "ticket_unavailable":
           return errors.ticket_unavailable;
+        case "amount_above_limit":
+          return errors.amount_above_limit;
         default:
           return errors.retry_not_allowed;
       }

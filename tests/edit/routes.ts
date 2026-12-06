@@ -253,4 +253,7 @@ export const layoutExemptions: Record<string, string> = {
   "layout.ui.lightbox_close": "boutons de la visionneuse : seulement quand une photo est ouverte",
   "layout.ui.lightbox_previous": "boutons de la visionneuse : seulement quand une photo est ouverte",
   "layout.ui.lightbox_next": "boutons de la visionneuse : seulement quand une photo est ouverte",
+  "layout.payments.fee_hint": "frais de transaction (C97) : après le prix d'un tarif payant, aucun événement n'a de tarif",
+  "layout.payments.fee_label": "frais de transaction (C97) : récapitulatif après le choix d'un tarif payant ou d'une échéance, et retour de paiement",
+  "layout.payments.total_label": "frais de transaction (C97) : récapitulatif après le choix d'un tarif payant ou d'une échéance",
 };

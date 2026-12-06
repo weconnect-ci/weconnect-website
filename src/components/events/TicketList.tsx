@@ -1,7 +1,8 @@
 import { Editable, EditableTemplate } from "@/components/edit/Editable";
 import { Icon } from "@/components/ui/Icon";
 import { fillTemplate, formatDate, formatFcfa } from "@/lib/format";
-import type { LayoutUi, PageSections, TicketType } from "@/lib/types";
+import { showsFeeHint } from "@/lib/payments";
+import type { LayoutPayments, LayoutUi, PageSections, PayerFeesSettings, TicketType } from "@/lib/types";
 
 type PriceLabels = Pick<LayoutUi, "price_free" | "price_from">;
 type TicketLabels = PageSections["event_detail"]["labels"];
@@ -30,8 +31,21 @@ export const eligibilityLabel = (value: TicketType["eligibility"], labels: Ticke
  * Tariffs of an event (`ticket_types`, contract backend F7 §8 and F9 C57), in the order chosen by
  * the treasurer: name, price (« Gratuit » at 0), description, who may take it, start or end of
  * sale. Shown in the aside of the event page; never for a cancelled event (the API sends `[]`).
+ * A paid price is followed by « + frais de transaction » when the payer pays the fees (C97).
  */
-export function TicketList({ tickets, labels, ui }: { tickets: TicketType[]; labels: TicketLabels; ui: PriceLabels }) {
+export function TicketList({
+  tickets,
+  labels,
+  ui,
+  payerFees,
+  payments,
+}: {
+  tickets: TicketType[];
+  labels: TicketLabels;
+  ui: PriceLabels;
+  payerFees: PayerFeesSettings;
+  payments: Pick<LayoutPayments, "fee_hint">;
+}) {
   if (!tickets.length) return null;
 
   return (
@@ -45,7 +59,12 @@ export function TicketList({ tickets, labels, ui }: { tickets: TicketType[]; lab
           <li key={ticket.id} className={`event-ticket${ticket.on_sale ? "" : " is-later"}`}>
             <div className="event-ticket-head">
               <h3>{ticket.name}</h3>
-              <strong className={ticket.price === 0 ? "is-free" : undefined}>{ticketPrice(ticket.price, ui)}</strong>
+              <span className="event-ticket-price">
+                <strong className={ticket.price === 0 ? "is-free" : undefined}>{ticketPrice(ticket.price, ui)}</strong>
+                {showsFeeHint(payerFees, ticket) ? (
+                  <Editable as="small" className="event-ticket-fee" k="layout.payments.fee_hint" value={payments.fee_hint} />
+                ) : null}
+              </span>
             </div>
             {ticket.description ? <p>{ticket.description}</p> : null}
             <p className={`event-ticket-who is-${ticket.eligibility}`}>

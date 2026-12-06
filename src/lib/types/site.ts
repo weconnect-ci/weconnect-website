@@ -126,6 +126,20 @@ export type LayoutUi = {
   lightbox_next: string;
 };
 
+/**
+ * Amounts of an online payment (C97, contract backend F15 §4): « Frais de transaction » and
+ * « Total » of the payment step, « + frais de transaction » after a paid price. The amounts
+ * themselves always come from the API (`transaction_fee`, `total`): the site has no formula.
+ */
+export type LayoutPayments = {
+  fee_label: string;
+  fee_hint: string;
+  total_label: string;
+};
+
+/** `payer_fees` of `GET /site`: whether the payer pays the transaction fees (C97). */
+export type PayerFeesSettings = { enabled: boolean };
+
 /** Messages of the public forms, one per error `code` (§21, point 11). */
 export type LayoutErrors = Record<
   | "validation_failed"
@@ -139,6 +153,7 @@ export type LayoutErrors = Record<
   | "ineligible"
   | "retry_not_allowed"
   | "due_not_payable"
+  | "amount_above_limit"
   | "network_error",
   string
 >;
@@ -151,10 +166,12 @@ export type SiteData = {
   social: SocialSettings;
   seo: SeoSettings;
   legal: LegalSettings;
+  payer_fees: PayerFeesSettings;
   layout: {
     header: LayoutHeader;
     footer: LayoutFooter;
     ui: LayoutUi;
+    payments: LayoutPayments;
     errors: LayoutErrors;
   };
   /** Free pages flagged `show_in_footer`. */

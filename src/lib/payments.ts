@@ -23,3 +23,25 @@ export const paymentMethod = (value: PaymentMethod) => PAYMENT_METHODS.find((m) 
 /** Our payment references: « WCP- » and 10 characters (ARCHITECTURE §9). */
 export const isPaymentReference = (value: unknown): value is string =>
   typeof value === "string" && /^WCP-[A-Z0-9]{6,16}$/.test(value);
+
+/**
+ * « + frais de transaction » after a price (C97): only when `payer_fees.enabled` of `GET /site` is
+ * on and the API charges a fee on that paid price (`transaction_fee` of the tariff, never computed
+ * here). A free tariff, or a rate of 0, shows the price alone.
+ */
+export const showsFeeHint = (payerFees: { enabled: boolean }, tariff: { price: number; transaction_fee: number }) =>
+  payerFees.enabled && tariff.price > 0 && tariff.transaction_fee > 0;
+
+/** Amounts of an online payment (C97): the price of what is paid, the transaction fee, the total. */
+export type PaymentAmounts = { base: number; fee: number; total: number };
+
+/**
+ * The amounts the API gives for a payment (`transaction_fee` and `total` of a tariff, a due, a
+ * payment): shown as they are, never computed. An API from before C97 sends neither: no fee, the
+ * price is the total.
+ */
+export const paymentAmounts = (base: number, fee: number | null | undefined, total: number | null | undefined): PaymentAmounts => ({
+  base,
+  fee: fee ?? 0,
+  total: total ?? base,
+});

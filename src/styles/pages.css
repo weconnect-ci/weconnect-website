@@ -1539,6 +1539,20 @@ a.contact-card:hover .contact-card-arrow {
   font-variant-numeric: tabular-nums;
 }
 
+/* Detail of the total: price + transaction fees (C97). */
+.pay-return-facts .is-split {
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--wc-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* « 3 000 F CFA » then « + Frais de transaction 46 F CFA », each kept whole when it fits. */
+.pay-return-facts .is-split > span {
+  display: inline-block;
+}
+
 .pay-return-facts .is-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.95rem;
@@ -1891,6 +1905,10 @@ a.contact-card:hover .contact-card-arrow {
   max-width: 30ch;
   font-size: 0.82rem;
   color: var(--wc-muted);
+}
+
+.pay-summary.has-fee .dues-total-note {
+  max-width: none;
 }
 
 .verify {
